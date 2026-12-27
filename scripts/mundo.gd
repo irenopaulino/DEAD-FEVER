@@ -87,11 +87,18 @@ func _draw():
 			draw_circle(Vector2.ZERO,22,Color("10141a88"))
 			draw_set_transform(Vector2.ZERO)
 		if e.nome=="heroi":
-			var acao := "rec" if recarga>0 else ("tiro" if tiro>0.21 else "mira")
-			var f := int((1.3-recarga)*3.07) if recarga>0 else 0
-			if andando:
-				quadro("heroi","anda",int(passo*12),direcao,pos,1)
-			quadro("heroi",acao,f,direcao,pos,-1 if andando else 0)
+			# Sem mirar, a arma baixa: corpo inteiro em idle/walk.
+			# A pose "mira" so entra mirando (ou no instante do tiro/recarga).
+			if recarga>0 or mirando or tiro>0.21:
+				var acao := "rec" if recarga>0 else ("tiro" if tiro>0.21 else "mira")
+				var f := int((1.3-recarga)*3.07) if recarga>0 else 0
+				if andando:
+					quadro("heroi","anda",int(passo*12),direcao,pos,1)
+				quadro("heroi",acao,f,direcao,pos,-1 if andando else 0)
+			elif andando:
+				quadro("heroi","walk",int(passo*12),direcao,pos)
+			else:
+				quadro("heroi","idle",int(Time.get_ticks_msec()/280)%4,direcao,pos)
 			if invulneravel>0.4:
 				draw_arc(pos,19,0,PI,12,Color("efbc89"),1)
 		else:
