@@ -9,6 +9,7 @@ var toque := Vector2.ZERO
 var gatilho := false
 var manual := false
 var alvo_manual := Vector2.ZERO
+var mirando_antes := false
 var som := AudioStreamPlayer.new()
 
 func preparar_som():
@@ -106,6 +107,10 @@ func simular(dt: float):
 		if recarga==0:pente=8
 	var v := movimento()
 	mirando=manual or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.is_key_pressed(KEY_I)
+	if mirando!=mirando_antes:
+		saque=0.18
+		mirando_antes=mirando
+	saque=maxf(0,saque-dt)
 	var mouse := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available()
 	if mouse or (mirando and not manual):alvo_manual=get_local_mouse_position()
 	if mirando or mouse:apontar(alvo_manual)
