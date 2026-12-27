@@ -1,34 +1,43 @@
 # Dead Fever
 
-Protótipo de tiro e exploração pós-apocalíptica em pixel art. Atravesse o pátio, a oficina e a doca. Os puzzles liberam a passagem entre as zonas.
+Jogo de tiro e exploração pós-apocalíptica em pixel art. Atravesse o pátio, restabeleça a energia, controle a pressão na oficina e alcance a extração na doca.
 
-## Jogar
+## Abrir na Godot
 
-Abra `index.html` no navegador. O jogo inclui imagens, áudio sintetizado e controles para teclado, mouse e toque. O progresso fica no armazenamento local quando o navegador permite.
+1. Clone este repositório ou extraia o ZIP.
+2. Na Godot 4.7.2, escolha **Importar** e selecione o arquivo `project.godot` da raiz.
+3. Aguarde a importação das imagens e pressione **F5**. Selecione **Iniciar**.
 
-## Trabalhar no projeto
+O jogo salva o progresso em `user://progresso.json`. **Continuar** retoma a partir da entrada da zona. Iniciar uma nova partida substitui o progresso anterior.
 
-A versão inicial mantém o nome provisório Zonas na tela do jogo. A tag `zonas-alinhado` guarda o ponto de partida.
+## Controles
 
-| Arquivo | Conteúdo |
+| Ação | Tecla ou botão |
 | --- | --- |
-| codigo/pagina.html | Interface e controles |
-| codigo/motor.js | Movimento, câmera, tiros e inimigos |
-| codigo/zonas.js | Progressão, puzzles e salvamento |
-| codigo/cenario.js | Cenários |
-| codigo/visual.js | Roupa, rosto e encaixe dos sprites |
-| codigo/poses.js e provisorios/ | Poses e sprites de base |
+| Andar e correr | WASD ou setas, Shift para correr |
+| Atirar com mira automática | J |
+| Mirar e disparar manualmente | Botão direito ou I para mirar, esquerdo para atirar |
+| Recarregar | R |
+| Esquivar | Espaço |
+| Interagir perto do sinal + | E |
+| Pausar | Esc |
 
-Edite os arquivos em `codigo/` e os recursos em `provisorios/`. Na raiz, execute `python3 montar.py` para reconstruir o HTML. Inclua o arquivo gerado no commit com as alterações de origem.
+Em telas sensíveis ao toque, arraste do lado esquerdo para andar e use os botões à direita para as ações.
 
-Para testar em Linux com Python, Playwright e Chromium em `/usr/bin/chromium`, execute os comandos abaixo.
+## Editar
+
+- `principal.tscn` é a cena inicial. A interface é construída em `scripts/jogo.gd`, junto com a progressão, os puzzles e o salvamento.
+- `scripts/combate.gd` controla o movimento, a mira, os disparos e os infectados.
+- `scripts/mundo.gd` desenha os cenários e os personagens usando os atlas PNG e os dados de poses e zonas de `arte/`.
+- `web/` guarda o protótipo anterior. A Godot usa os recursos já exportados. Para recriá-los a partir da versão web, execute `python3 web/montar.py` e depois `python3 web/exportar.py` com Playwright e Chromium em `/usr/bin/chromium`. Isso substitui os PNG e o JSON de `arte/`. A licença em `web/LICENCA.txt` se refere à fonte.
+
+## Testar no Linux
+
+Com a Godot no PATH, execute na raiz do projeto
 
 ```sh
-python3 testar.py
-python3 testar_camera.py
-python3 testar_perfil.py
-python3 testar_toque.py
-python3 testar_visual.py
+godot --headless --editor --import
+godot --headless --script res://testes/campanha.gd
 ```
 
-O arquivo LICENCA.txt acompanha a fonte Courier Prime.
+O teste simula o combate, posiciona o jogador nos pontos de interação e aciona os botões dos puzzles. Usa um arquivo de teste separado do progresso do jogador.
