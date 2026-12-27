@@ -22,6 +22,7 @@ var mirando := false
 var invulneravel := 0.0
 var recarga := 0.0
 var tiro := 0.0
+var saque := 0.0
 var rastro := Vector2.ZERO
 var origem := Vector2.ZERO
 var liberada := false
@@ -89,7 +90,10 @@ func _draw():
 		if e.nome=="heroi":
 			# Sem mirar, a arma baixa: corpo inteiro em idle/walk.
 			# A pose "mira" so entra mirando (ou no instante do tiro/recarga).
-			if recarga>0 or mirando or tiro>0.21:
+			if saque>0:
+				# sacando do coldre ao ligar a mira, guardando ao desligar
+				quadro("heroi","saca",0 if (saque>0.09)==mirando else 1,direcao,pos)
+			elif recarga>0 or mirando or tiro>0.21:
 				var acao := "rec" if recarga>0 else ("tiro" if tiro>0.21 else "mira")
 				var f := int((1.3-recarga)*3.07) if recarga>0 else 0
 				if andando:
