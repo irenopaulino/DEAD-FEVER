@@ -15,14 +15,14 @@ O jogo salva o progresso em `user://progresso.json`. **Continuar** retoma a part
 | Ação | Tecla ou botão |
 | --- | --- |
 | Andar e correr | WASD ou setas, Shift para correr |
-| Atirar com mira automática | J |
-| Mirar e disparar manualmente | Botão direito ou I para mirar, esquerdo para atirar |
+| Disparar com a mira ativa | J ou clique esquerdo |
+| Mirar | Segure o botão direito ou I. Mova o mouse ou use as setas |
 | Recarregar | R |
 | Esquivar | Espaço |
 | Interagir perto do sinal + | E |
 | Pausar | Esc |
 
-Em telas sensíveis ao toque, arraste do lado esquerdo para andar e use os botões à direita para as ações.
+No celular, toque na mira para sacar ou guardar a pistola. Ao segurar por mais de 450 ms, a mira baixa quando você solta. Ande com o analógico esquerdo. Mire com o direito ou arraste o dedo à direita. Cada toque no botão de munição dispara uma vez com a mira ativa.
 
 ## Editar
 

@@ -32,13 +32,22 @@ func testar():
 		usar(1550)
 		escolher("Voltar")
 		jogo.jogador.x=845
-		jogo.gatilho=true
+		jogo.manual=true
 		for i in 1800:
+			if jogo.tempo_mira > 0.13:
+				var menor := INF
+				for e in jogo.inimigos:
+					var dist: float = jogo.jogador.distance_to(e.pos)
+					if e.hp > 0 and dist < menor:
+						menor = dist
+						jogo.deslocamento = jogo.tela(e.pos) - jogo.tela(jogo.jogador) - Vector2(0, 58)
+				if jogo.tiro <= 0 and jogo.recarga <= 0:
+					jogo.pedido_tiro = 0.14
 			jogo.simular(1.0/60)
 			jogo.atualizar()
 			if i%20==0:await process_frame
 			if jogo.progresso.limpa[zona] or jogo.vida<=0:break
-		jogo.gatilho=false
+		jogo.manual=false
 		if jogo.vida<=0 or not jogo.progresso.limpa[zona]:
 			push_error("Combate falhou na zona %d"%zona)
 			quit(1)

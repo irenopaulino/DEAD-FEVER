@@ -7,8 +7,6 @@ var painel := ColorRect.new()
 var caixa := VBoxContainer.new()
 var status := Label.new()
 var usar_btn: Button
-var toque_id := -1
-var toque_origem := Vector2.ZERO
 var controle_movel := DisplayServer.is_touchscreen_available()
 var botoes := []
 var etapa := ""
@@ -27,17 +25,15 @@ func _ready():
 	usar_btn.visible=false
 	botao(hud,"II",pausar)
 	if controle_movel:
-		var disparo := botao(hud,"Atirar",func(): pass)
-		disparo.button_down.connect(func():gatilho=true)
-		disparo.button_up.connect(func():gatilho=false)
+		botao(hud,"Atirar",func(): pass)
 		botao(hud,"Esquiva",esquivar)
 		botao(hud,"Recarregar",recarregar)
-		botao(hud,"Mirar",func():
-			manual=not manual
-			alvo_manual=tela(jogador)+direcao*ESCALA*130-Vector2(0,92))
+		botao(hud,"Mirar",func(): pass)
 		for b in botoes:
 			if b.text in ["Atirar", "Mirar", "Recarregar", "Esquiva"]:
 				estilizar_botao(b)
+				b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.draw.connect(desenhar_alavancas)
 	$Interface.add_child(painel)
 	painel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	painel.color=Color("0b141ceb")
@@ -48,6 +44,7 @@ func _ready():
 	caixa.custom_minimum_size.x=380
 	caixa.add_theme_constant_override("separation",6)
 	get_viewport().size_changed.connect(layout)
+	get_window().focus_exited.connect(limpar_dedos)
 	layout()
 	menu()
 
@@ -77,9 +74,8 @@ func botao(pai: Node, texto: String, acao: Callable) -> Button:
 	return b
 
 func janela(titulo: String, descricao: String, opcoes: Array=[]):
-	gatilho=false
+	limpar_dedos()
 	toque=Vector2.ZERO
-	toque_id=-1
 	hud.hide()
 	painel.show()
 	for node in caixa.get_children():
@@ -109,7 +105,7 @@ func menu():
 
 func pausar():
 	etapa="pausa"
-	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nNo celular, arraste à esquerda para se mover.",[["Continuar",continuar],["Menu inicial",menu]])
+	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nToque na mira para sacar ou guardar. Use o analógico direito para mirar.",[["Continuar",continuar],["Menu inicial",menu]])
 
 func novo():
 	progresso={"limpa":[false,false,false],"energia":false,"vapor":false}
@@ -145,6 +141,8 @@ func entrar(i: int, direita:=false):
 	tiro=0
 	esquiva=0
 	manual=false
+	limpar_dedos()
+	velocidade = Vector2.ZERO
 	andando=false
 	inimigos.clear()
 	if not progresso.limpa[area]:infectados()
@@ -245,22 +243,89 @@ func _unhandled_input(event):
 			KEY_E:interagir()
 			KEY_R:recarregar()
 			KEY_SPACE:esquivar()
-			KEY_J:disparar(not mirando)
-	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not controle_movel:
-		alvo_manual=event.position
-		apontar(alvo_manual)
-		disparar(false)
-	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x<get_viewport_rect().size.x*0.45:
-			toque_id=event.index
-			toque_origem=event.position
-		elif not event.pressed and event.index==toque_id:
-			toque_id=-1
-			toque=Vector2.ZERO
-		elif event.pressed and manual:alvo_manual=event.position
-	if event is InputEventScreenDrag:
-		if event.index==toque_id:toque=((event.position-toque_origem)/42).limit_length()
-		elif manual:alvo_manual=event.position
+			KEY_J, KEY_Z: pedido_tiro = 0.14
+	if event is InputEventMouseMotion and not controle_movel:
+		mouse_ativo = true
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not controle_movel:
+		pedido_tiro = 0.14
+
+var dedos := {}
+var inicio_mira := -1
+var ultimo_arrasto := 0
+
+func limpar_dedos():
+	dedos.clear()
+	inicio_mira = -1
+	toque = Vector2.ZERO
+	alavanca = Vector2.ZERO
+	arrasto = Vector2.ZERO
+	manual = false
+	pedido_tiro = 0
+
+func base_direita() -> Vector2:
+	return hud.size - Vector2(227, 68)
+
+func desenhar_alavancas():
+	for par in [[Vector2(65, hud.size.y - 68), toque], [base_direita(), alavanca]]:
+		hud.draw_circle(par[0], 49, Color("14202a70"))
+		hud.draw_arc(par[0], 49, 0, TAU, 48, Color("ffe6bc80"), 2)
+		hud.draw_circle(par[0] + par[1] * 36, 16, Color("ffe6bcaa"))
+
+func _input(event):
+	if not controle_movel or painel.visible:
+		return
+	if event is InputEventScreenTouch and event.pressed:
+		var acao := ""
+		for b in botoes:
+			if b.visible and b.get_global_rect().has_point(event.position):
+				if b == usar_btn or b.text == "II":
+					return
+				acao = b.text
+				break
+		if acao == "":
+			if event.position.distance_to(base_direita()) <= 51:
+				acao = "analogico"
+			elif event.position.x < hud.size.x * 0.42:
+				acao = "andar"
+			else:
+				acao = "arrastar"
+		if dedos.values().has(acao):
+			return
+		dedos[event.index] = acao
+		match acao:
+			"Mirar":
+				inicio_mira = -1 if manual else Time.get_ticks_msec()
+				manual = not manual
+			"Atirar": pedido_tiro = 0.14
+			"Recarregar": recarregar()
+			"Esquiva": esquivar()
+			"andar": toque = ((event.position - Vector2(65, hud.size.y - 68)) / 44).limit_length()
+			"analogico": alavanca = ((event.position - base_direita()) / 44).limit_length()
+		if acao in ["arrastar", "Atirar"]:
+			ultimo_arrasto = Time.get_ticks_msec()
+	elif event is InputEventScreenTouch and dedos.has(event.index):
+		match dedos[event.index]:
+			"andar": toque = Vector2.ZERO
+			"analogico": alavanca = Vector2.ZERO
+			"Mirar":
+				if inicio_mira >= 0 and Time.get_ticks_msec() - inicio_mira > 450:
+					manual = false
+				inicio_mira = -1
+		dedos.erase(event.index)
+	elif event is InputEventScreenDrag and dedos.has(event.index):
+		match dedos[event.index]:
+			"andar": toque = ((event.position - Vector2(65, hud.size.y - 68)) / 44).limit_length()
+			"analogico": alavanca = ((event.position - base_direita()) / 44).limit_length()
+			"arrastar", "Atirar":
+				var agora := Time.get_ticks_msec()
+				var rapidez: float = event.relative.length() / maxi(4, agora - ultimo_arrasto)
+				ultimo_arrasto = agora
+				if manual:
+					arrasto += event.relative * (0.75 + minf(1.35, rapidez * 1.5))
+	else:
+		return
+	hud.queue_redraw()
+	get_viewport().set_input_as_handled()
 
 func _physics_process(dt):
 	if painel.visible:return

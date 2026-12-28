@@ -16,34 +16,10 @@ function move(e,dt){
   e.x=cl(x,695,1605);e.z=cl(z,565,890);
   return fora(x,z)
 }
-$('b1').addEventListener('pointerdown',e=>{
-  K.gatilho=1;$('b1').setPointerCapture(e.pointerId)
-});
-for(const n of ['pointerup','pointercancel','lostpointercapture'])$('b1').addEventListener(n,()=>K.gatilho=0);
-// Sem a mira de precisão, o mouse determina o ponto ou o toque busca um alvo visível.
-function disparoDireto(h){
-  const [x,y]=proj(h.x,h.z);
-  h.coice=0;h.bal=[0,0];h.mirou=.14;
-  if(MX.disparo){h.ox=MX.x-x;h.oy=MX.y-y}
-  else{
-    const dist=z=>Math.hypot(z.x-h.x,z.z-h.z);
-    const alvo=ini.filter(z=>{
-      const [px,py]=proj(z.x,z.z);
-      return z.vivo&&px>=0&&px<VW&&py>=0&&py<VH
-    }).sort((a,b)=>dist(a)-dist(b))[0];
-    if(alvo){
-      const [px,py]=proj(alvo.x,alvo.z,42);
-      h.ox=px-x;h.oy=py-y
-    }else{
-      h.ox=sx_(h.g)*130*ZO;h.oy=(cz_(h.g)*130*SA-ALTURA_MIRA*CA)*ZO
-    }
-  }
-  h.g=direcaoDoAlvo(h).g??h.g;poe(h,'mira')
-}
 function soltar(){
   for(const k in K)K[k]=0;
   for(const k in P1)P1[k]=0;
-  st.x=st.y=sm.x=sm.y=MX.bt=0;mirT=MX.disparo=false
+  st.x=st.y=sm.x=sm.y=MX.bt=0;mirT=false
 }
 function dialogo(titulo,corpo,opcoes=[['Fechar',()=>{}]]){
   soltar();
@@ -58,7 +34,7 @@ function dialogo(titulo,corpo,opcoes=[['Fechar',()=>{}]]){
 }
 function inicio(){
   menu(false);soltar();estado='menu';cam.x=1150;area=0;novo();her.g=90;
-  fim('Zonas','SETOR INDUSTRIAL   /   01 — 03\nAtravesse o perímetro de quarentena até a doca.',marco?'Continuar':'Iniciar');
+  fim('Dead Fever','SETOR INDUSTRIAL   /   01 — 03\nAtravesse o perímetro de quarentena até a doca.',marco?'Continuar':'Iniciar');
   $('capa').classList.remove('fim');$('jogar').disabled=false;
   $('reiniciar').hidden=!marco
 }

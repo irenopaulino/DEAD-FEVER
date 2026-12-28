@@ -23,8 +23,13 @@ var invulneravel := 0.0
 var recarga := 0.0
 var tiro := 0.0
 var saque := 0.0
-var rastro := Vector2.ZERO
-var origem := Vector2.ZERO
+var cursor := Vector2.ZERO
+var ponto_final := Vector2.ZERO
+var alvo_atingido := {}
+var tempo_mira := 0.0
+var firmeza := 0.0
+var corrida := false
+var tempo := 0.0
 var liberada := false
 var foco: Array = []
 
@@ -57,7 +62,7 @@ func quadro(nome: String, acao: String, fase: int, dir: Vector2, ponto: Vector2,
 	draw_set_transform(Vector2.ZERO)
 
 func cano() -> Vector2:
-	var v = dados.cano.mira[indice(direcao,33)]
+	var v = dados.cano["tiro" if tiro > 0.21 else "mira"][indice(direcao,33)]
 	return tela(jogador)+Vector2(-v[0] if direcao.x<0 else v[0],v[1])
 
 func _draw():
@@ -100,18 +105,28 @@ func _draw():
 					quadro("heroi","anda",int(passo*12),direcao,pos,1)
 				quadro("heroi",acao,f,direcao,pos,-1 if andando else 0)
 			elif andando:
-				quadro("heroi","walk",int(passo*12),direcao,pos)
+				quadro("heroi","run" if corrida else "walk",int(passo*12),direcao,pos)
 			else:
 				quadro("heroi","idle",int(Time.get_ticks_msec()/280)%4,direcao,pos)
 			if invulneravel>0.4:
 				draw_arc(pos,19,0,PI,12,Color("efbc89"),1)
 		else:
 			quadro(e.nome,e.acao,int(e.fase),e.dir,pos)
-	if mirando or tiro>0.27:
-		var b := cano()
-		var fim := b + direcao*ESCALA*460
-		if tiro>0.27:
-			draw_line(origem,rastro,Color("ffd08a"),2)
-			draw_circle(origem,6,Color("fff2ab"))
-		elif recarga<=0:
-			draw_line(b,fim,Color("ed4337ad"),1.5)
+	if tiro > 0.27:
+		draw_circle(cano(), 4, Color("ffce72"))
+	if not mirando or tempo_mira <= 0.09 or recarga > 0:
+		return
+	var boca := cano()
+	var comprimento := int(boca.distance_to(ponto_final))
+	for i in range(1, comprimento):
+		var ponto := boca.lerp(ponto_final, float(i) / comprimento).round()
+		var alpha := 0.55 - 0.22 * i / comprimento + 0.09 * (sin(i * 0.37 + tempo * 5) + sin(i * 0.11 - tempo * 3.1))
+		draw_rect(Rect2(ponto, Vector2.ONE), Color(1, 0.18, 0.13, alpha))
+	if not alvo_atingido.is_empty():
+		draw_circle(ponto_final, 3, Color("ff2f22"))
+		draw_circle(ponto_final, 1, Color("ffe3da"))
+	var abertura := 4 + roundi((1 - firmeza) * 4) * 2
+	for lado in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var inicio: Vector2 = cursor.round() + lado * abertura
+		draw_line(inicio, inicio + lado * 6, Color("1a1518bb"), 4)
+		draw_line(inicio, inicio + lado * 6, Color("fff1dc"), 2)

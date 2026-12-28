@@ -31,7 +31,7 @@ $('opc').onclick=()=>{som();$('opc').blur();menu(true)};$('volta').onclick=()=>m
 // analógico da direita: move a mira; ao soltar, ela fica onde está
 const sm={x:0,y:0,id:null,cx:0,cy:0};{const a=$('alav2'),p=$('pino2'),mv2=e=>{if(e.pointerId!==sm.id)return;const r=44;let x=(e.clientX-sm.cx)/r,y=(e.clientY-sm.cy)/r;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}sm.x=x;sm.y=y;p.style.transform=`translate(${x*r}px,${y*r}px)`};
 a.addEventListener('pointerdown',e=>{e.preventDefault();som();const r=a.getBoundingClientRect();sm.id=e.pointerId;sm.cx=r.left+r.width/2;sm.cy=r.top+r.height/2;try{a.setPointerCapture(e.pointerId)}catch(_){}mv2(e)});a.addEventListener('pointermove',mv2);for(const n of['pointerup','pointercancel'])a.addEventListener(n,e=>{if(e.pointerId===sm.id){sm.id=null;sm.x=sm.y=0;p.style.transform=''}})}
-addEventListener('contextmenu',e=>e.preventDefault());addEventListener('mouseup',e=>{if(e.button===2)K.mira=MX.bt=0;if(e.button===0)MX.disparo=false});cv.addEventListener('pointerdown',()=>som());cv.addEventListener('mousedown',e=>{if(e.button===2)K.mira=MX.bt=1;if(e.button===0&&!toque&&estado==='joga'){P1.atk=.14;MX.disparo=true;const r=cv.getBoundingClientRect();MX.x=(e.clientX-r.left)/r.width*VW;MX.y=(e.clientY-r.top)/r.height*VH}});
+addEventListener('contextmenu',e=>e.preventDefault());addEventListener('mouseup',e=>{if(e.button===2)K.mira=MX.bt=0});cv.addEventListener('pointerdown',()=>som());cv.addEventListener('mousedown',e=>{if(e.button===2)K.mira=MX.bt=1;if(e.button===0&&!toque&&estado==='joga')P1.atk=.14});
 if(matchMedia('(pointer:coarse)').matches){toque=true;document.body.classList.add('toque')}
 const st={x:0,y:0,id:null,cx:0,cy:0},al=$('alav'),pino=$('pino');
 addEventListener('touchstart',()=>{if(!toque){toque=true;document.body.classList.add('toque');cabe()}},{passive:true});
@@ -93,19 +93,11 @@ function heroi(dt){const h=her;h.t+=dt;h.inv=Math.max(0,h.inv-dt);h.fl=Math.max(
   if(h.rec>0){h.rec-=dt;if(h.rec<.45&&h.r1===1){h.r1=2;S.pente()}if(h.rec<=0){h.pente=PENTE;S.ferrolho()}}else if(P1.rec>0){P1.rec=0;recarrega(h)}
   if(mira&&!h.mirou){S.saca();if(!MX.bt)MX.on=false;h.calmo=0;const s=proj(h.x,h.z)[2];h.ox=sx_(h.g)*130*s;h.oy=(cz_(h.g)*130*SA-ALTURA_MIRA*CA)*s;if(h.contra&&h.contra.vivo&&lento>0){const q=doCorpo(h.contra,0,70,0),b=proj(h.x,h.z);h.ox=q[0]-b[0];h.oy=q[1]-b[1];h.calmo=1;MX.on=false}h.contra=null;if(!ensinou){ensinou=true;aviso(toque?(OP.arrasta?'Arraste na direita para mirar':'Mire com o analógico da direita'):'Mova o mouse para girar a arma. WASD anda',3)}}
   h.mirou=mira?(h.mirou||0)+dt:0;if(mira)aponta(h,dt);
-  if((P1.atk>0||K.atk||MX.disparo||K.gatilho)&&!(h.rec>0)&&!h.esp){
-    P1.atk=0;
-    if(!h.pente){S.seco();recarrega(h)}
-    else{
-      if(!mira)disparoDireto(h);
-      else h.mirou=Math.max(h.mirou,.14);
-      atira(h)
-    }
-  }
-
-  const ocup=mira||h.rec>0||h.tt>0,corre=!ocup&&m&&(K.run||Math.hypot(st.x,st.y)>.92),re=ocup&&m&&Math.abs(dif(para,h.g))>100,v=ocup?(re?32:42):corre?152:66,f=m?620:380;
+  if(mira&&P1.atk>0&&h.mirou>.13&&!(h.rec>0)&&!h.esp){P1.atk=0;if(h.pente>0)atira(h);else{S.seco();recarrega(h)}}
+  if(!mira)P1.atk=0;
+  const ocup=mira||h.rec>0,corre=!ocup&&m&&(K.run||Math.hypot(st.x,st.y)>.92),re=ocup&&m&&Math.abs(dif(para,h.g))>100,v=ocup?(re?32:42):corre?152:66,f=m?620:380;
   h.vx=ap(h.vx,ix*v,f*dt);h.vz=ap(h.vz,iz*v,f*dt);
-  if(!ocup&&m){const d=dif(para,h.g);h.g=(h.g+cl(d,-900*dt,900*dt)+360)%360}
+  if(!mira&&m){const d=dif(para,h.g);h.g=(h.g+cl(d,-900*dt,900*dt)+360)%360}
   h.px=h.x;h.pz=h.z;move(h,dt);const an=Math.hypot(h.x-h.px,h.z-h.pz)/dt,f0=h.fase;
   if(ocup){
     if(an>5){
@@ -284,7 +276,7 @@ const CINT=-37;
 function sombra(e){const[X,Y,s]=proj(e.x,e.z);if(e.a==='die'&&e.f>3)return;g.fillStyle='#141b23aa';const r=15*s,q=Math.round(r*SA);for(let j=-q;j<=q;j++){const w=Math.round(r*Math.sqrt(1-(j/(q+.5))**2));g.fillRect(Math.round(X)-w,Math.round(Y)+j,w*2,1)}}
 // A mesma margem contra oscilações do analógico na rua, cabana e combate.
 function direcaoVisual(e){
-  const mirando=e.a==='mira'||['anda','idle','walk','run'].includes(e.a);
+  const mirando=e.a==='mira'||e.a==='anda';
   const passo=360/(mirando?64:16);
   if(e.vista===undefined||e.passoVista!==passo||Math.abs(dif(e.g,e.vista))>passo/2+(mirando?.25:2)){
     e.vista=Math.round(e.g/passo)*passo;
@@ -294,11 +286,11 @@ function direcaoVisual(e){
 }
 function corpo(e){const[X,Y,s]=proj(e.x,e.z);if(X<-90||X>VW+90||Y<-20||Y>VH+120)return;const he=e===her,fl=!he&&e.fl>0?1:0;
   if(he)direcaoVisual(e);
-  if(he&&(e.a==='mira'||['anda','idle','walk','run'].includes(e.a))){
-    const a=e.rec>0?'rec':e.tt>0?'tiro':e.mirou>0&&e.mirou<.09?'saca':'mira';
+  if(he&&(e.a==='mira'||e.a==='anda')){
+    const a=e.rec>0?'rec':e.mirou<.09?'saca':e.tt>0?'tiro':'mira';
     const f=a==='rec'?cl((1.3-e.rec)/1.3*4|0,0,3):a==='saca'?(e.mirou/.045|0):0;
     const [k,m]=quadro('heroi',a,f,e.vista);
-    if(!['anda','walk','run'].includes(e.a)){cola('heroi',k,m,X,Y,s,fl);return}
+    if(e.a==='mira'){cola('heroi',k,m,X,Y,s,fl);return}
     // O quadril acompanha a mesma vista que o tronco, mesmo em marcha à ré.
     // As 16 vistas da passada ficam a no máximo 11,25° das 64 da pistola.
     const [pernas,inverte]=quadro('heroi','anda',e.fase*META.heroi.anda[1]|0,e.vista);
@@ -337,5 +329,5 @@ opcoes();
 Promise.all(Object.entries(ARQ).map(([n,u])=>new Promise((ok,no)=>{
   const i=new Image();i.onload=()=>{I[n]=i;ok()};i.onerror=no;i.src=u
 }))).then(()=>{
-  vestir();novo();pronto=1;inicio();requestAnimationFrame(t=>{ult=t;laco(t)})
+  novo();pronto=1;inicio();requestAnimationFrame(t=>{ult=t;laco(t)})
 }).catch(()=>{$('texto').textContent='Falha ao abrir os sprites.'});
