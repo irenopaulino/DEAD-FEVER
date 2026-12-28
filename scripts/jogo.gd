@@ -7,10 +7,9 @@ var painel := ColorRect.new()
 var caixa := VBoxContainer.new()
 var status := Label.new()
 var usar_btn: Button
-var toque_id := -1
-var toque_origem := Vector2.ZERO
+var controles := preload("res://scripts/controles_toque.gd").new()
 var controle_movel := DisplayServer.is_touchscreen_available()
-var botoes := []
+var pausa_btn: Button
 var etapa := ""
 
 func _ready():
@@ -25,16 +24,15 @@ func _ready():
 	status.add_theme_font_size_override("font_size",14)
 	usar_btn=botao(hud,"Interagir",interagir)
 	usar_btn.visible=false
-	botao(hud,"II",pausar)
-	if controle_movel:
-		var disparo := botao(hud,"Atirar",func(): pass)
-		disparo.button_down.connect(func():gatilho=true)
-		disparo.button_up.connect(func():gatilho=false)
-		botao(hud,"Esquiva",esquivar)
-		botao(hud,"Recarregar",recarregar)
-		botao(hud,"Mirar",func():
-			manual=not manual
-			alvo_manual=tela(jogador)+direcao*ESCALA*130-Vector2(0,92))
+	hud.add_child(controles)
+	controles.hide()
+	controles.movimento.connect(func(valor: Vector2): toque = valor)
+	controles.mira.connect(mirar_toque)
+	controles.gatilho.connect(func(ativo: bool): gatilho = ativo)
+	controles.esquiva.connect(esquivar)
+	controles.recarga.connect(recarregar)
+	controles.pode_iniciar = toque_no_cenario
+	pausa_btn = botao(hud, "Ⅱ", pausar)
 	$Interface.add_child(painel)
 	painel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	painel.color=Color("0b141ceb")
@@ -45,6 +43,7 @@ func _ready():
 	caixa.custom_minimum_size.x=380
 	caixa.add_theme_constant_override("separation",6)
 	get_viewport().size_changed.connect(layout)
+	get_window().focus_exited.connect(controles.limpar)
 	layout()
 	menu()
 
@@ -52,13 +51,7 @@ func layout():
 	var t := get_viewport_rect().size
 	usar_btn.position=Vector2(t.x/2-100,38)
 	usar_btn.custom_minimum_size=Vector2(200,34)
-	for b in botoes:
-		match b.text:
-			"II":b.position=Vector2(t.x-55,6)
-			"Atirar":b.position=t-Vector2(90,54)
-			"Esquiva":b.position=t-Vector2(90,105)
-			"Recarregar":b.position=t-Vector2(207,54)
-			"Mirar":b.position=t-Vector2(178,105)
+	pausa_btn.position = Vector2(t.x - 55, 6)
 	queue_redraw()
 
 func botao(pai: Node, texto: String, acao: Callable) -> Button:
@@ -70,13 +63,12 @@ func botao(pai: Node, texto: String, acao: Callable) -> Button:
 	b.add_theme_color_override("font_color",Color("ffe2b0"))
 	b.pressed.connect(acao)
 	pai.add_child(b)
-	if pai==hud:botoes.append(b)
 	return b
 
 func janela(titulo: String, descricao: String, opcoes: Array=[]):
 	gatilho=false
 	toque=Vector2.ZERO
-	toque_id=-1
+	controles.limpar()
 	hud.hide()
 	painel.show()
 	for node in caixa.get_children():
@@ -96,6 +88,7 @@ func continuar():
 	etapa="jogo"
 	painel.hide()
 	hud.show()
+	controles.visible = controle_movel
 	atualizar()
 
 func menu():
@@ -106,7 +99,7 @@ func menu():
 
 func pausar():
 	etapa="pausa"
-	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nNo celular, arraste à esquerda para se mover.",[["Continuar",continuar],["Menu inicial",menu]])
+	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nNo celular, use o joystick para andar. Arraste no cenário para mirar.",[["Continuar",continuar],["Menu inicial",menu]])
 
 func novo():
 	progresso={"limpa":[false,false,false],"energia":false,"vapor":false}
@@ -142,6 +135,8 @@ func entrar(i: int, direita:=false):
 	tiro=0
 	esquiva=0
 	manual=false
+	mirando=false
+	controles.limpar()
 	andando=false
 	inimigos.clear()
 	if not progresso.limpa[area]:infectados()
@@ -247,17 +242,20 @@ func _unhandled_input(event):
 		alvo_manual=event.position
 		apontar(alvo_manual)
 		disparar(false)
-	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x<get_viewport_rect().size.x*0.45:
-			toque_id=event.index
-			toque_origem=event.position
-		elif not event.pressed and event.index==toque_id:
-			toque_id=-1
-			toque=Vector2.ZERO
-		elif event.pressed and manual:alvo_manual=event.position
-	if event is InputEventScreenDrag:
-		if event.index==toque_id:toque=((event.position-toque_origem)/42).limit_length()
-		elif manual:alvo_manual=event.position
+	if event is InputEventScreenTouch and event.pressed and toque_no_cenario(event.position):
+		controle_movel = true
+		controles.show()
+		controles.iniciar(event.index, event.position)
+
+func toque_no_cenario(pos: Vector2) -> bool:
+	for botao_hud in [pausa_btn, usar_btn]:
+		if botao_hud.visible and botao_hud.get_global_rect().has_point(pos):
+			return false
+	return true
+
+func mirar_toque(posicao: Vector2):
+	manual = true
+	alvo_manual = posicao
 
 func _physics_process(dt):
 	if painel.visible:return
