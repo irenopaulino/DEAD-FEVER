@@ -54,12 +54,12 @@ func layout():
 	usar_btn.position=Vector2(t.x/2-100,38)
 	usar_btn.custom_minimum_size=Vector2(200,34)
 	for b in botoes:
-		match b.text:
+		match b.get_meta("acao", b.text):
 			"II":b.position=Vector2(t.x-55,6)
-			"Atirar":b.position=t-Vector2(86,62)
-			"Esquiva":b.position=t-Vector2(79,116)
-			"Recarregar":b.position=t-Vector2(173,56)
-			"Mirar":b.position=t-Vector2(159,116)
+			"Atirar":b.position=t-Vector2(184,76)
+			"Esquiva":b.position=t-Vector2(89,186)
+			"Recarregar":b.position=t-Vector2(170,148)
+			"Mirar":b.position=Vector2(117,t.y-163)
 	queue_redraw()
 
 func botao(pai: Node, texto: String, acao: Callable) -> Button:
@@ -151,6 +151,12 @@ func entrar(i: int, direita:=false):
 	continuar()
 
 func atualizar():
+	if controle_movel:
+		for b in botoes:
+			match b.get_meta("acao", ""):
+				"Mirar": b.text = "Baixar" if manual else "Mirar"
+				"Recarregar", "Atirar": b.visible = manual
+		hud.queue_redraw()
 	var zona=dados.zonas[area]
 	var vivos := inimigos.filter(func(e):return e.hp>0).size()
 	if vivos==0 and not progresso.limpa[area]:
@@ -264,10 +270,12 @@ func limpar_dedos():
 	pedido_tiro = 0
 
 func base_direita() -> Vector2:
-	return hud.size - Vector2(227, 68)
+	return hud.size - Vector2(62, 65)
 
 func desenhar_alavancas():
 	for par in [[Vector2(65, hud.size.y - 68), toque], [base_direita(), alavanca]]:
+		if not manual and par[0] == base_direita():
+			continue
 		hud.draw_circle(par[0], 49, Color("14202a70"))
 		hud.draw_arc(par[0], 49, 0, TAU, 48, Color("ffe6bc80"), 2)
 		hud.draw_circle(par[0] + par[1] * 36, 16, Color("ffe6bcaa"))
@@ -281,10 +289,10 @@ func _input(event):
 			if b.visible and b.get_global_rect().has_point(event.position):
 				if b == usar_btn or b.text == "II":
 					return
-				acao = b.text
+				acao = b.get_meta("acao", b.text)
 				break
 		if acao == "":
-			if event.position.distance_to(base_direita()) <= 51:
+			if manual and event.position.distance_to(base_direita()) <= 51:
 				acao = "analogico"
 			elif event.position.x < hud.size.x * 0.42:
 				acao = "andar"
@@ -338,40 +346,20 @@ func _physics_process(dt):
 	atualizar()
 
 func estilizar_botao(b: Button):
-	var diametro := 54 if b.text == "Atirar" else 46
+	b.set_meta("acao", b.text)
+	var diametro := 64 if b.text == "Atirar" else 56
+	if b.text == "Recarregar":
+		b.text = "Recar" + char(10) + "regar"
 	b.custom_minimum_size = Vector2.ONE * diametro
-	b.add_theme_font_size_override("font_size", 1)
+	b.add_theme_font_size_override("font_size", 12)
 	for estado in ["normal", "hover", "pressed", "hover_pressed"]:
 		var estilo := StyleBoxFlat.new()
-		estilo.set_corner_radius_all(30)
+		estilo.set_corner_radius_all(32)
 		estilo.set_border_width_all(1)
 		estilo.border_color = Color("e9d4aeb0")
 		estilo.bg_color = Color("872f35da") if b.text == "Atirar" else Color("18232bd0")
 		if estado.contains("pressed"):
 			estilo.bg_color = estilo.bg_color.lightened(0.35)
 		b.add_theme_stylebox_override(estado, estilo)
-		b.add_theme_color_override("font_" + estado + "_color", Color.TRANSPARENT)
-	b.add_theme_color_override("font_color", Color.TRANSPARENT)
+	b.add_theme_color_override("font_color", Color("fff5dc"))
 	b.size = b.custom_minimum_size
-	b.draw.connect(desenhar_icone.bind(b))
-
-func desenhar_icone(b: Button):
-	var c := b.size / 2
-	var cor := Color("ffe6bc")
-	match b.text:
-		"Mirar":
-			b.draw_arc(c, 9, 0, TAU, 32, cor, 2, true)
-			for lado in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-				b.draw_line(c + lado * 6, c + lado * 13, cor, 2, true)
-			b.draw_circle(c, 1.5, cor)
-		"Atirar":
-			for x in [-6, 2]:
-				b.draw_rect(Rect2(c + Vector2(x, -6), Vector2(5, 14)), cor)
-				b.draw_circle(c + Vector2(x + 2.5, -6), 2.5, cor)
-				b.draw_line(c + Vector2(x, 10), c + Vector2(x + 5, 10), cor, 2)
-		"Esquiva":
-			for x in [-5, 3]:
-				b.draw_polyline(PackedVector2Array([c + Vector2(x - 3, -7), c + Vector2(x + 4, 0), c + Vector2(x - 3, 7)]), cor, 2.5, true)
-		"Recarregar":
-			b.draw_arc(c, 9, -0.9 * PI, 0.7 * PI, 32, cor, 2, true)
-			b.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, -10), c + Vector2(-4, -7), c + Vector2(-12, -2)]), cor)

@@ -54,14 +54,10 @@ button{font:inherit;font-weight:bold;color:#e8dfc4;background:#2b2529;border:2px
 @media(max-width:560px){#caderno{top:14%;max-width:94%}.toque #interagir{top:23%}#capa{padding:6%}#capa button{min-width:0}}
 #capa{background:linear-gradient(90deg,#081317f5 0%,#081317dc 46%,#08131720 70%)}#teclas{font-size:clamp(11px,1.5cqw,16px)}
 @media(max-width:560px){#capa p{max-width:65%}#capa button{max-width:55%;padding:8px}#teclas{display:none}}
-#bots button:is(#b1,#b2,#b3,#bmira){font-size:0!important;display:grid;place-items:center;border-radius:50%}
-#bots button::before{content:"";width:26px;height:26px;background:center/contain no-repeat}
-#bots #b1{background-color:#862f39bd}
-.mirando #bots #bmira{background-color:#926827cf}
-#bots #bmira::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ffe6bc' stroke-width='2' d='M12 0v7m0 10v7M0 12h7m10 0h7M12 4a8 8 0 1 0 .01 0'/%3E%3C/svg%3E")}
-#bots #b1::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ffe6bc' stroke-width='2' d='M5 17V7l2-4 2 4v10zM15 17V7l2-4 2 4v10zM4 20h6m4 0h6'/%3E%3C/svg%3E")}
-#bots #b2::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ffe6bc' stroke-width='2' d='M4 10a8 8 0 1 1 1 7M3 4v7l6-2'/%3E%3C/svg%3E")}
-#bots #b3::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ffe6bc' stroke-width='2' d='M4 5l7 7-7 7m9-14 7 7-7 7'/%3E%3C/svg%3E")}
+body:not(.mirando) #bots :is(#b1,#b2){display:none!important}
+#bots button{color:#fff5dc;text-shadow:0 1px 2px #000}
+#bots #b1{background-color:#862f39de}
+.mirando #bots #bmira{background-color:#926827df}
 </style></head><body><div id="palco"><canvas id="tela" width="640" height="360" aria-label="Zona industrial"></canvas><div id="barra" role="img" aria-label="Vida"><div id="vida"></div></div><div id="arma" role="img" aria-label="Munição"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAiCAYAAAAZHFoXAAAC3UlEQVRYCdXBv2uidxzA8ffH6+DXe1I4fRIRMgghTSGYgBUTcAhktnVxKEKnjhkCYkFwDmTIH3JjB4ebUm6Qy8FxXE4KPUKphIL46wk0T9Wh57dxOHiQ58dBQx99vYQVJ6w4YcUJAcxEQg9HIyFkZiKhh6ORsEDwYSYSmgfD0UgIkZlIaB4MRyNhgeDjq50dXfz2Oy4vf+Hd2zdCSKq1nzQPdve/4ccfvhccBB/ZXF7X6g3mLs7P+C9q9QZOF+dneKnVG3iplEuCg+Ajm8vrk9Mqy0IpRaVcEhwEH9lcXp+cVlkWSikq5ZLgIPjI5vL65LTKslBKUSmXBAfBRzaX1yenVZaFUopKuSQ4CD6yubzmQa3eIAwX52fM1eoNPqmUS4KD8Bniz+LaML7k/2Tbf2HdWUIA4TPEn8V1Ih7Hy1PD4DH9bduMLAvrzhICCAGKhYw21gxiUYWXt39YPLbb21usO0sIIAQoFjJ6Y30dPz+/fMeiSESYzTSfRCLCotlME4kIs5lmLhIR5mYzzZx1ZwkBhADplKmPD/bwMp5OeP7ilRASIcDWZlIf5XZxM55OsO9tmq22EBLBR7GQ0caaQSyqcDOeTnj+4pXgkNxI6u2dr1l08+E3ev2e8MgEH+mUqQ/3t4lFFW76gwHNVltwSG4k9ZMvnrDo4z8f6fV7wiMTfKRTpj4+2MNLfzCg2WoLIRJ8pFOmPj7Yw0t/MKDZagshEnxsbSb1UW4XN+PpBPveptlqCyESPBQLGW2sGcSiCjfj6QT73qbZagshEjwUCxltrBnEogo3L9/8yu9/9oSQCR6KhYw21gxiUYWby9fv6XSHQsgED8VCRm+sr+Pl8vV7Ot2hEDLBw9ZmUh/ldnEznk64ur6h0x0KIRNcpFOmPtzfJhZVuBlPJ1xd39DpDoWQCS7SKVMf7m8zF4sqnMbTCVfXN3S6Q2EJCC7SKVMToNMdCktAWHHCihNW3L8HnvAjrJDBKQAAAABJRU5ErkJggg=="><span id="pente">8</span><span id="res">2</span></div><div id="aviso" role="status"></div><div id="dica"></div>
 <button id="caderno" hidden></button><button id="interagir" hidden></button>
 <dialog id="folha"><h2 id="folhaTitulo"></h2><p id="relato"></p><div id="respostas"></div></dialog>

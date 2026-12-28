@@ -47,23 +47,44 @@ func placa(p: Array) -> Vector2:
 func indice(dir: Vector2, vistas: int) -> int:
 	return roundi(absf(atan2(dir.x,dir.y)) * (vistas-1) / PI)
 
-func quadro(nome: String, acao: String, fase: int, dir: Vector2, ponto: Vector2, corte := 0):
-	var ficha = dados.poses[nome]
-	var seq = ficha[acao]
-	var k := int(seq[0])+clampi(fase,0,int(seq[1])-1)*int(seq[2])+indice(dir,seq[2])
-	var r = ficha.r[k]
-	var pos := Vector2(-r[4],-r[5])
+const CORRIDA := [0, 1, 3, 5, 6, 7, 9, 11]
+const PIVO := Vector2i(80, 120)
+var atlas_heroi: Image
+var poses_completas := {}
+
+func indice_pose(nome: String, acao: String, fase: int, dir: Vector2) -> int:
+	var seq: Array = dados.poses[nome][acao]
+	return int(seq[0]) + clampi(fase, 0, int(seq[1])-1) * int(seq[2]) + indice(dir, seq[2])
+
+func quadro(nome: String, acao: String, fase: int, dir: Vector2, ponto: Vector2):
+	var k := indice_pose(nome, acao, fase, dir)
+	var r: Array = dados.poses[nome].r[k]
 	var tam := Vector2(r[2],r[3])
-	var uv := Vector2(r[0],r[1])
-	if corte < 0:
-		tam.y = clampf(-pos.y-45,0,tam.y)
-	elif corte > 0:
-		var salto := clampf(-pos.y-45,0,tam.y)
-		uv.y += salto
-		pos.y += salto
-		tam.y -= salto
 	draw_set_transform(ponto,0,Vector2(-1 if dir.x < 0 else 1,1))
-	draw_texture_rect_region(ATLAS[nome],Rect2(pos,tam),Rect2(uv,tam))
+	draw_texture_rect_region(ATLAS[nome],Rect2(Vector2(-r[4],-r[5]),tam),Rect2(Vector2(r[0],r[1]),tam))
+	draw_set_transform(Vector2.ZERO)
+
+func passada_armada(acao: String, fase: int, ponto: Vector2):
+	var corpo := indice_pose("heroi", acao, fase, direcao)
+	var pernas := indice_pose("heroi", "anda", int(passo * 12), direcao)
+	var chave := Vector2i(corpo, pernas)
+	if not poses_completas.has(chave):
+		if atlas_heroi == null:
+			atlas_heroi = ATLAS.heroi.get_image()
+		var pose := Image.create(160, 144, false, atlas_heroi.get_format())
+		# Alinhar os dois quadros pelos pés. A jaqueta cobre o cós.
+		for id in [pernas, corpo]:
+			var r: Array = dados.poses.heroi.r[id]
+			var inicio := int(r[5]) - 45 if id == pernas else 0
+			var fim := int(r[3]) if id == pernas else int(r[5]) - (36 if acao == "rec" and fase == 1 else 43)
+			var origem := Rect2i(r[0], int(r[1]) + inicio, r[2], fim - inicio)
+			var destino := PIVO - Vector2i(r[4], int(r[5]) - inicio)
+			pose.blit_rect_mask(atlas_heroi, atlas_heroi, origem, destino)
+		if poses_completas.size() >= 96:
+			poses_completas.erase(poses_completas.keys()[0])
+		poses_completas[chave] = ImageTexture.create_from_image(pose)
+	draw_set_transform(ponto, 0, Vector2(-1 if direcao.x < 0 else 1, 1))
+	draw_texture(poses_completas[chave], -Vector2(PIVO))
 	draw_set_transform(Vector2.ZERO)
 
 func cano() -> Vector2:
@@ -107,10 +128,12 @@ func _draw():
 				var acao := "rec" if recarga>0 else ("tiro" if tiro>0.21 else "mira")
 				var f := int((1.3-recarga)*3.07) if recarga>0 else 0
 				if andando:
-					quadro("heroi","anda",int(passo*12),direcao,pos,1)
-				quadro("heroi",acao,f,direcao,pos,-1 if andando else 0)
+					passada_armada(acao, f, pos)
+				else:
+					quadro("heroi",acao,f,direcao,pos)
 			elif andando:
-				quadro("heroi","run" if corrida else "walk",int(passo*12),direcao,pos)
+				var fase: int = CORRIDA[int(passo * 8)] if corrida else int(passo * 12)
+				quadro("heroi","run" if corrida else "walk",fase,direcao,pos)
 			else:
 				quadro("heroi","idle",int(Time.get_ticks_msec()/280)%4,direcao,pos)
 			if invulneravel>0.4:
