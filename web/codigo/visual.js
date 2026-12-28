@@ -126,38 +126,44 @@ const retratos=[
 ....ppppp....`
 ].map(s=>s.split('\n'));
 
-function vestir(){
-  const fonte=I.heroi,atlas=document.createElement('canvas');
-  atlas.width=fonte.width;atlas.height=fonte.height;
-  const q=atlas.getContext('2d');q.drawImage(fonte,0,0);
-  const pixels=q.getImageData(0,0,atlas.width,atlas.height);
-  const cor=h=>parseInt(h,16);
+// O mesmo retrato por direção é gravado no atlas de ambas as versões.
+function vestir(heroi, largura, d){
   // Jaqueta, calça, pele, cabelo, camiseta, botas e contorno.
-  const tons='090b10 15181e 252930 40454c 0b0d12 181b21 292d35 3f454d 743e30 ad6848 d59465 efbd8b 352722 5c4639 958578 101116 36383c 090b10 22252c 140f12'.split(' ').map(cor);
-  const pares=new Map(META.heroi.p.map(([r,g,b],i)=>[r*65536+g*256+b,tons[i]]));
+  const tons='090b10 15181e 252930 40454c 0b0d12 181b21 292d35 3f454d 743e30 ad6848 d59465 efbd8b 352722 5c4639 958578 101116 36383c 090b10 22252c 140f12'.split(' ').map(hex=>parseInt(hex,16));
+  const pares=new Map(heroi.p.map(([r,g,b],i)=>[r*65536+g*256+b,tons[i]]));
   const tinta={o:tons[0],p:tons[1],x:0x170f13,e:0xc38968,a:0x241b1d,b:0x49342c,c:0x725444,d:0x998979,1:tons[8],2:tons[9],3:tons[10],4:tons[11]};
-  const d=pixels.data;
+
   function pintar(j,v){d[j]=v>>16;d[j+1]=v>>8&255;d[j+2]=v&255;d[j+3]=255}
   for(let j=0;j<d.length;j+=4){
     if(!d[j+3])continue;
     const v=pares.get(d[j]*65536+d[j+1]*256+d[j+2]);
     if(v!==undefined)pintar(j,v)
   }
-  for(const nome of ['mira','tiro','rec','saca','hurt']){
-    const [inicio,n,vistas]=META.heroi[nome];
-    for(let f=nome==='hurt'?1:0;f<n;f++)for(let v=0;v<vistas;v++){
-      const [x,y,w,h,ax,ay]=META.heroi.r[inicio+f*vistas+v];
+  // Após a primeira pose de queda, a cabeça gira junto com o corpo.
+  // Pivôs da cabeça quando o braço elevado cruza a linha dos olhos.
+  const impacto={
+    hurt:[[5,0],[5,0],[6,0],[4,0],[4,2],[5,6],[3,7],[3,8],[2,8]],
+    die:[[11,0],[20,0],[17,1],[20,0],[24,0]]
+  };
+  const limites={idle:4,walk:12,run:12,anda:12,mira:1,tiro:1,rec:4,saca:2,hurt:2,die:1};
+  for(const [nome,quadros] of Object.entries(limites)){
+    const [inicio,n,vistas]=heroi[nome];
+    if(quadros>n)throw Error(nome);
+    for(let f=0;f<quadros;f++)for(let v=0;v<vistas;v++){
+      const [x,y,w,h,ax,ay]=heroi.r[inicio+f*vistas+v];
       const angulo=Math.round(v*32/(vistas-1));
       const face=retratos[angulo<3?0:angulo<8?1:angulo<12?2:angulo<15?3:angulo<19?4:angulo<23?5:angulo<28?6:7];
       // Fixar a cabeça na origem comum do corpo. O recuo altera o recorte do atlas.
       const lateral=angulo>=8&&angulo<=22;
       const fixa=lateral&&(nome==='mira'||nome==='tiro');
-      const topo=fixa?ay-107:nome==='tiro'&&v>=23?[2,3,4,5,5,6,7,7,7,8][v-23]:0;
-      const pos=(a,b)=>4*((y+topo+b)*atlas.width+x+a);
+      const pivo=f===0 && impacto[nome]?.[v];
+      const topo=pivo?pivo[1]:fixa?ay-107:nome==='tiro'&&v>=23?[2,3,4,5,5,6,7,7,7,8][v-23]:0;
+      const pos=(a,b)=>4*((y+topo+b)*largura+x+a);
       let l=0;
       while(l<w&&!d[pos(l,6)+3])l++;
-      if(l>=w)continue;
-      const esquerda=fixa?ax-4:l-(angulo>=28?2:1);
+      if(l>=w)throw Error([nome,f,v].join("/"));
+      const origem=pivo?pivo[0]:fixa?ax-4:l-(angulo>=28?2:1);
+      const esquerda=Math.max(0,Math.min(w-13,origem));
       // Limpar apenas a silhueta anterior. A arma pode subir além da cabeça.
       if(lateral){
         for(let j=-topo;j<=12;j++){
@@ -231,5 +237,10 @@ function vestir(){
       }
     }
   }
-  q.putImageData(pixels,0,0);I.heroi=atlas
 }
+
+const fs=require('node:fs');
+const {heroi}=JSON.parse(fs.readFileSync(__dirname+'/../../arte/dados.json')).poses;
+const pixels=fs.readFileSync(0);
+vestir(heroi,Number(process.argv[2]),pixels);
+process.stdout.write(pixels);
