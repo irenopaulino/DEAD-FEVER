@@ -8,6 +8,7 @@ var impulso := Vector2.ZERO
 var toque := Vector2.ZERO
 var gatilho := false
 var manual := false
+var alvo_manual := Vector2.ZERO
 var mirando_antes := false
 var som := AudioStreamPlayer.new()
 
@@ -53,22 +54,13 @@ func movimento() -> Vector2:
 	return (v+toque).limit_length()
 
 func apontar(alvo: Vector2):
-	var ombro := tela(jogador) - Vector2(0, 92)
-	if alvo.distance_to(ombro) < 14.0:
-		return
-	var preferida := ((alvo - ombro) / ESCALA).normalized()
-	var erro_minimo := INF
-	for i in 64:
-		var angulo := TAU * i / 64.0
-		var vista := Vector2(sin(angulo), cos(angulo))
-		var eixo := eixo_da_arma(vista, false).normalized()
-		var delta := alvo - cano(vista)
-		var distancia := maxf(delta.dot(eixo), 0.0)
-		var erro := (delta - eixo * distancia).length_squared()
-		erro += 24.0 * (1.0 - vista.dot(preferida))
-		if erro < erro_minimo:
-			erro_minimo = erro
-			direcao = vista
+	var delta := (alvo-tela(jogador)+Vector2(0,92))/ESCALA
+	if delta.length()>2:direcao=delta.normalized()
+	for e in inimigos:
+		var offset := alvo-tela(e.pos)
+		if e.hp>0 and absf(offset.x)<19 and offset.y<0 and offset.y>=-112:
+			direcao=jogador.direction_to(e.pos)
+			return
 
 func disparar(automatico: bool):
 	if tiro>0 or recarga>0 or esquiva>0.4:return
@@ -85,56 +77,25 @@ func disparar(automatico: bool):
 	pente-=1
 	tiro=0.34
 	som.play()
-	direcao_tiro = direcao_da_vista(direcao)
+	origem=cano()
 	var alcance := 760.0
-	var atingido: Dictionary = {}
-	var cabeca := false
-	var boca := cano(direcao_tiro)
-	var eixo := eixo_da_arma(direcao_tiro, false)
+	var atingido: Dictionary={}
 	for e in inimigos:
-		if e.hp <= 0:
-			continue
-		var d: float
-		var acertou_cabeca := false
-		if automatico:
-			var delta: Vector2 = e.pos - jogador
-			d = delta.dot(direcao_tiro)
-			if d < 0 or absf(delta.cross(direcao_tiro)) >= 16:
-				continue
-			d = maxf(1.0, d - 34.0)
-		else:
-			var pes := tela(e.pos)
-			var tronco := cruzar_alvo(boca, eixo, pes - Vector2(0, 52), Vector2(14, 43))
-			var rosto := cruzar_alvo(boca, eixo, pes - Vector2(0, 98), Vector2(10, 13))
-			acertou_cabeca = rosto < tronco
-			d = minf(tronco, rosto)
-		if d < alcance:
-			atingido = e
-			alcance = d
-			cabeca = acertou_cabeca
-	alcance_tiro = alcance
-	if atingido.is_empty():
-		return
+		var v: Vector2=e.pos-jogador
+		var d := v.dot(direcao)
+		if e.hp>0 and d>=0 and d<alcance and absf(v.cross(direcao))<16:
+			atingido=e
+			alcance=d
+	var ang := roundf(atan2(direcao.x,direcao.y)*32/PI)*PI/32
+	rastro=origem+Vector2(sin(ang),cos(ang))*ESCALA*maxf(1,alcance-34)
+	if atingido.is_empty():return
+	var cabeca := not automatico and alvo_manual.y<tela(atingido.pos).y-90 and alvo_manual.distance_to(tela(atingido.pos)-Vector2(0,100))<15
 	atingido.hp-=9 if cabeca else 1
 	atingido.pos=(atingido.pos+direcao*10).clamp(MINIMO,MAXIMO)
 	atingido.espera=0.34
 	atingido.fase=0
 	atingido.acao="hurt" if atingido.hp>0 else "die"
 	if atingido.hp<=0:abates+=1
-
-func cruzar_alvo(boca: Vector2, eixo: Vector2, centro: Vector2, raios: Vector2) -> float:
-	var origem_local := (boca - centro) / raios
-	var eixo_local := eixo / raios
-	var a := eixo_local.length_squared()
-	var b := origem_local.dot(eixo_local)
-	var c := origem_local.length_squared() - 1.0
-	var discriminante := b * b - a * c
-	if discriminante < 0.0:
-		return INF
-	var raiz := sqrt(discriminante)
-	if (-b + raiz) / a < 0.0:
-		return INF
-	return maxf(1.0, (-b - raiz) / a)
 
 func simular(dt: float):
 	impulso=impulso.limit_length()
@@ -145,26 +106,22 @@ func simular(dt: float):
 		recarga=maxf(0,recarga-dt)
 		if recarga==0:pente=8
 	var v := movimento()
-	var mouse := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available() and not manual
-	mirando = manual or mouse or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.is_key_pressed(KEY_I)
-	if mirando != mirando_antes:
-		saque = 0.12
-		mirando_antes = mirando
-	saque = maxf(0.0, saque - dt)
-	if mirando and not manual:
-		alvo_manual = get_local_mouse_position()
-	if not mirando and v.length() > 0.12 and tiro < 0.18:
-		direcao = v.normalized()
+	mirando=manual or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.is_key_pressed(KEY_I)
+	if mirando!=mirando_antes:
+		saque=0.18
+		mirando_antes=mirando
+	saque=maxf(0,saque-dt)
+	var mouse := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available()
+	if mouse or (mirando and not manual):alvo_manual=get_local_mouse_position()
+	if mirando or mouse:apontar(alvo_manual)
+	elif v.length()>0.12 and tiro<0.18:direcao=v.normalized()
+	if mouse or gatilho or Input.is_key_pressed(KEY_J):disparar(not mirando and not mouse)
 	var velocidade := 40 if mirando else (152 if Input.is_key_pressed(KEY_SHIFT) or toque.length()>0.92 else 66)
 	var antes := jogador
 	jogador=(jogador+(impulso*205 if esquiva>0.4 else v*velocidade)*dt).clamp(MINIMO,MAXIMO)
 	andando=antes!=jogador
 	passo=fposmod(passo+jogador.distance_to(antes)/62,1)
 	camera_x=clampf(camera_x,jogador.x-45,jogador.x+45)
-	if mirando:
-		apontar(alvo_manual)
-	if mouse or gatilho or Input.is_key_pressed(KEY_J):
-		disparar(not mirando)
 	for e in inimigos:
 		if e.hp<=0:
 			e.fase=minf(7,e.fase+dt*7)

@@ -23,9 +23,8 @@ var invulneravel := 0.0
 var recarga := 0.0
 var tiro := 0.0
 var saque := 0.0
-var alvo_manual := Vector2.ZERO
-var direcao_tiro := Vector2.RIGHT
-var alcance_tiro := 0.0
+var rastro := Vector2.ZERO
+var origem := Vector2.ZERO
 var liberada := false
 var foco: Array = []
 
@@ -57,35 +56,9 @@ func quadro(nome: String, acao: String, fase: int, dir: Vector2, ponto: Vector2,
 	draw_texture_rect_region(ATLAS[nome],Rect2(pos,tam),Rect2(uv,tam))
 	draw_set_transform(Vector2.ZERO)
 
-func direcao_da_vista(dir: Vector2) -> Vector2:
-	var angulo := roundf(atan2(dir.x, dir.y) * 32.0 / PI) * PI / 32.0
-	return Vector2(sin(angulo), cos(angulo))
-
-func cano(vista: Vector2, pose := "mira") -> Vector2:
-	var ponto: Array = dados.cano[pose][indice(vista, 33)]
-	return tela(jogador) + Vector2(-ponto[0] if vista.x < 0 else ponto[0], ponto[1])
-
-func eixo_da_arma(vista: Vector2, recuo: bool) -> Vector2:
-	var eixo := vista * ESCALA
-	if recuo:
-		eixo.y -= tan(deg_to_rad(16.0)) * ESCALA.x
-	return eixo
-
-func desenhar_mira():
-	var vista := direcao_da_vista(direcao)
-	if tiro > 0.27:
-		var boca := cano(direcao_tiro, "tiro")
-		var fim := boca + eixo_da_arma(direcao_tiro, true) * alcance_tiro
-		draw_line(boca, fim, Color("ffd08a"), 2)
-		draw_circle(boca, 4, Color("fff2ab"))
-	elif mirando and recarga <= 0 and saque <= 0:
-		var boca := cano(vista)
-		var eixo := eixo_da_arma(vista, false)
-		var distancia := clampf((alvo_manual - boca).dot(eixo) / eixo.length_squared(), 2, 760)
-		var ponto := (boca + eixo * distancia).round()
-		draw_line(boca, ponto, Color("ed5745cc"), 1.5)
-		for lado in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_line(ponto + lado * 4, ponto + lado * 9, Color("fff2cb"), 2)
+func cano() -> Vector2:
+	var v = dados.cano.mira[indice(direcao,33)]
+	return tela(jogador)+Vector2(-v[0] if direcao.x<0 else v[0],v[1])
 
 func _draw():
 	var tamanho := get_viewport_rect().size
@@ -115,22 +88,30 @@ func _draw():
 			draw_circle(Vector2.ZERO,22,Color("10141a88"))
 			draw_set_transform(Vector2.ZERO)
 		if e.nome=="heroi":
-			if recarga > 0 or tiro > 0.21 or (mirando and saque <= 0):
-				var acao := "rec" if recarga > 0 else ("tiro" if tiro > 0.21 else "mira")
-				var f := int((1.3 - recarga) * 3.07) if recarga > 0 else 0
-				var vista := direcao_tiro if acao == "tiro" else direcao
+			# Sem mirar, a arma baixa: corpo inteiro em idle/walk.
+			# A pose "mira" so entra mirando (ou no instante do tiro/recarga).
+			if saque>0:
+				# sacando do coldre ao ligar a mira, guardando ao desligar
+				quadro("heroi","saca",0 if (saque>0.09)==mirando else 1,direcao,pos)
+			elif recarga>0 or mirando or tiro>0.21:
+				var acao := "rec" if recarga>0 else ("tiro" if tiro>0.21 else "mira")
+				var f := int((1.3-recarga)*3.07) if recarga>0 else 0
 				if andando:
-					quadro("heroi", "anda", int(passo * 12), direcao, pos, 1)
-				quadro("heroi", acao, f, vista, pos, -1 if andando else 0)
-			elif saque > 0:
-				var f := 0 if (saque > 0.09) == mirando else 1
-				quadro("heroi", "saca", f, direcao, pos)
+					quadro("heroi","anda",int(passo*12),direcao,pos,1)
+				quadro("heroi",acao,f,direcao,pos,-1 if andando else 0)
 			elif andando:
-				quadro("heroi", "walk", int(passo * 12), direcao, pos)
+				quadro("heroi","walk",int(passo*12),direcao,pos)
 			else:
-				quadro("heroi", "idle", int(Time.get_ticks_msec() / 280.0) % 4, direcao, pos)
+				quadro("heroi","idle",int(Time.get_ticks_msec()/280)%4,direcao,pos)
 			if invulneravel>0.4:
 				draw_arc(pos,19,0,PI,12,Color("efbc89"),1)
 		else:
 			quadro(e.nome,e.acao,int(e.fase),e.dir,pos)
-	desenhar_mira()
+	if mirando or tiro>0.27:
+		var b := cano()
+		var fim := b + direcao*ESCALA*460
+		if tiro>0.27:
+			draw_line(origem,rastro,Color("ffd08a"),2)
+			draw_circle(origem,6,Color("fff2ab"))
+		elif recarga<=0:
+			draw_line(b,fim,Color("ed4337ad"),1.5)

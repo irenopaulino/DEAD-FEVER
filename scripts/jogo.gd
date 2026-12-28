@@ -7,9 +7,10 @@ var painel := ColorRect.new()
 var caixa := VBoxContainer.new()
 var status := Label.new()
 var usar_btn: Button
-var controles := preload("res://scripts/controles_toque.gd").new()
+var toque_id := -1
+var toque_origem := Vector2.ZERO
 var controle_movel := DisplayServer.is_touchscreen_available()
-var pausa_btn: Button
+var botoes := []
 var etapa := ""
 
 func _ready():
@@ -24,15 +25,19 @@ func _ready():
 	status.add_theme_font_size_override("font_size",14)
 	usar_btn=botao(hud,"Interagir",interagir)
 	usar_btn.visible=false
-	hud.add_child(controles)
-	controles.hide()
-	controles.movimento.connect(func(valor: Vector2): toque = valor)
-	controles.mira.connect(mirar_toque)
-	controles.gatilho.connect(func(ativo: bool): gatilho = ativo)
-	controles.esquiva.connect(esquivar)
-	controles.recarga.connect(recarregar)
-	controles.pode_iniciar = toque_no_cenario
-	pausa_btn = botao(hud, "Ⅱ", pausar)
+	botao(hud,"II",pausar)
+	if controle_movel:
+		var disparo := botao(hud,"Atirar",func(): pass)
+		disparo.button_down.connect(func():gatilho=true)
+		disparo.button_up.connect(func():gatilho=false)
+		botao(hud,"Esquiva",esquivar)
+		botao(hud,"Recarregar",recarregar)
+		botao(hud,"Mirar",func():
+			manual=not manual
+			alvo_manual=tela(jogador)+direcao*ESCALA*130-Vector2(0,92))
+		for b in botoes:
+			if b.text in ["Atirar", "Mirar", "Recarregar", "Esquiva"]:
+				estilizar_botao(b)
 	$Interface.add_child(painel)
 	painel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	painel.color=Color("0b141ceb")
@@ -43,7 +48,6 @@ func _ready():
 	caixa.custom_minimum_size.x=380
 	caixa.add_theme_constant_override("separation",6)
 	get_viewport().size_changed.connect(layout)
-	get_window().focus_exited.connect(controles.limpar)
 	layout()
 	menu()
 
@@ -51,7 +55,13 @@ func layout():
 	var t := get_viewport_rect().size
 	usar_btn.position=Vector2(t.x/2-100,38)
 	usar_btn.custom_minimum_size=Vector2(200,34)
-	pausa_btn.position = Vector2(t.x - 55, 6)
+	for b in botoes:
+		match b.text:
+			"II":b.position=Vector2(t.x-55,6)
+			"Atirar":b.position=t-Vector2(86,62)
+			"Esquiva":b.position=t-Vector2(79,116)
+			"Recarregar":b.position=t-Vector2(173,56)
+			"Mirar":b.position=t-Vector2(159,116)
 	queue_redraw()
 
 func botao(pai: Node, texto: String, acao: Callable) -> Button:
@@ -63,12 +73,13 @@ func botao(pai: Node, texto: String, acao: Callable) -> Button:
 	b.add_theme_color_override("font_color",Color("ffe2b0"))
 	b.pressed.connect(acao)
 	pai.add_child(b)
+	if pai==hud:botoes.append(b)
 	return b
 
 func janela(titulo: String, descricao: String, opcoes: Array=[]):
 	gatilho=false
 	toque=Vector2.ZERO
-	controles.limpar()
+	toque_id=-1
 	hud.hide()
 	painel.show()
 	for node in caixa.get_children():
@@ -88,7 +99,6 @@ func continuar():
 	etapa="jogo"
 	painel.hide()
 	hud.show()
-	controles.visible = controle_movel
 	atualizar()
 
 func menu():
@@ -99,7 +109,7 @@ func menu():
 
 func pausar():
 	etapa="pausa"
-	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nNo celular, use o joystick para andar. Arraste no cenário para mirar.",[["Continuar",continuar],["Menu inicial",menu]])
+	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nNo celular, arraste à esquerda para se mover.",[["Continuar",continuar],["Menu inicial",menu]])
 
 func novo():
 	progresso={"limpa":[false,false,false],"energia":false,"vapor":false}
@@ -135,10 +145,6 @@ func entrar(i: int, direita:=false):
 	tiro=0
 	esquiva=0
 	manual=false
-	mirando=false
-	mirando_antes=false
-	saque=0.0
-	controles.limpar()
 	andando=false
 	inimigos.clear()
 	if not progresso.limpa[area]:infectados()
@@ -244,20 +250,17 @@ func _unhandled_input(event):
 		alvo_manual=event.position
 		apontar(alvo_manual)
 		disparar(false)
-	if event is InputEventScreenTouch and event.pressed and toque_no_cenario(event.position):
-		controle_movel = true
-		controles.show()
-		controles.iniciar(event.index, event.position)
-
-func toque_no_cenario(pos: Vector2) -> bool:
-	for botao_hud in [pausa_btn, usar_btn]:
-		if botao_hud.visible and botao_hud.get_global_rect().has_point(pos):
-			return false
-	return true
-
-func mirar_toque(posicao: Vector2):
-	manual = true
-	alvo_manual = posicao
+	if event is InputEventScreenTouch:
+		if event.pressed and event.position.x<get_viewport_rect().size.x*0.45:
+			toque_id=event.index
+			toque_origem=event.position
+		elif not event.pressed and event.index==toque_id:
+			toque_id=-1
+			toque=Vector2.ZERO
+		elif event.pressed and manual:alvo_manual=event.position
+	if event is InputEventScreenDrag:
+		if event.index==toque_id:toque=((event.position-toque_origem)/42).limit_length()
+		elif manual:alvo_manual=event.position
 
 func _physics_process(dt):
 	if painel.visible:return
@@ -267,3 +270,42 @@ func _physics_process(dt):
 		janela("Você caiu","Retome na entrada da zona.",[["Tentar de novo",retomar],["Menu inicial",menu]])
 		return
 	atualizar()
+
+func estilizar_botao(b: Button):
+	var diametro := 54 if b.text == "Atirar" else 46
+	b.custom_minimum_size = Vector2.ONE * diametro
+	b.add_theme_font_size_override("font_size", 1)
+	for estado in ["normal", "hover", "pressed", "hover_pressed"]:
+		var estilo := StyleBoxFlat.new()
+		estilo.set_corner_radius_all(30)
+		estilo.set_border_width_all(1)
+		estilo.border_color = Color("e9d4aeb0")
+		estilo.bg_color = Color("872f35da") if b.text == "Atirar" else Color("18232bd0")
+		if estado.contains("pressed"):
+			estilo.bg_color = estilo.bg_color.lightened(0.35)
+		b.add_theme_stylebox_override(estado, estilo)
+		b.add_theme_color_override("font_" + estado + "_color", Color.TRANSPARENT)
+	b.add_theme_color_override("font_color", Color.TRANSPARENT)
+	b.size = b.custom_minimum_size
+	b.draw.connect(desenhar_icone.bind(b))
+
+func desenhar_icone(b: Button):
+	var c := b.size / 2
+	var cor := Color("ffe6bc")
+	match b.text:
+		"Mirar":
+			b.draw_arc(c, 9, 0, TAU, 32, cor, 2, true)
+			for lado in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				b.draw_line(c + lado * 6, c + lado * 13, cor, 2, true)
+			b.draw_circle(c, 1.5, cor)
+		"Atirar":
+			for x in [-6, 2]:
+				b.draw_rect(Rect2(c + Vector2(x, -6), Vector2(5, 14)), cor)
+				b.draw_circle(c + Vector2(x + 2.5, -6), 2.5, cor)
+				b.draw_line(c + Vector2(x, 10), c + Vector2(x + 5, 10), cor, 2)
+		"Esquiva":
+			for x in [-5, 3]:
+				b.draw_polyline(PackedVector2Array([c + Vector2(x - 3, -7), c + Vector2(x + 4, 0), c + Vector2(x - 3, 7)]), cor, 2.5, true)
+		"Recarregar":
+			b.draw_arc(c, 9, -0.9 * PI, 0.7 * PI, 32, cor, 2, true)
+			b.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, -10), c + Vector2(-4, -7), c + Vector2(-12, -2)]), cor)

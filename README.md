@@ -22,7 +22,7 @@ O jogo salva o progresso em `user://progresso.json`. **Continuar** retoma a part
 | Interagir perto do sinal + | E |
 | Pausar | Esc |
 
-No celular, use o joystick à esquerda para andar. Arraste no cenário para mirar e segure o botão vermelho para atirar. Os botões com as setas servem para esquivar e recarregar.
+Em telas sensíveis ao toque, arraste do lado esquerdo para andar e use os botões à direita para as ações.
 
 ## Editar
 
