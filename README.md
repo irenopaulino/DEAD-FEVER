@@ -22,7 +22,7 @@ O jogo salva o progresso em `user://progresso.json`. **Continuar** retoma a part
 | Interagir perto do sinal + | E |
 | Pausar | Esc |
 
-No celular, toque na mira para sacar ou guardar a pistola. Ao segurar por mais de 450 ms, a mira baixa quando você solta. Ande com o analógico esquerdo. Mire com o direito ou arraste o dedo à direita. Cada toque no botão de munição dispara uma vez com a mira ativa.
+No celular, toque na mira para sacar ou guardar a pistola. Ao segurar por mais de 450 ms, a mira baixa quando você solta. Ande com o analógico esquerdo. Arraste à direita para sacar e mover a mira. Solte para manter a posição. Cada toque no botão de munição dispara uma vez com a mira ativa.
 
 ## Editar
 

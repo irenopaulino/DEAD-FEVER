@@ -7,7 +7,6 @@ var esquiva := 0.0
 var impulso := Vector2.ZERO
 var toque := Vector2.ZERO
 var pedido_tiro := 0.0
-var alavanca := Vector2.ZERO
 var arrasto := Vector2.ZERO
 var deslocamento := Vector2.ZERO
 var mouse_ativo := false
@@ -42,7 +41,7 @@ func infectados():
 	for a in dados.zonas[area].alvos:
 		var rapida: bool = a[2]==1
 		inimigos.append({"pos":Vector2(a[0],a[1]),"nome":"morta" if rapida else "morto",
-			"hp":3 if rapida else 4,"vel":50 if rapida else 34,"dir":Vector2.LEFT,
+			"hp":3 if rapida else 4,"vel":30 if rapida else 20,"dir":Vector2.LEFT,
 			"acao":"walk","fase":0.0,"espera":0.0})
 
 func recarregar():
@@ -105,11 +104,6 @@ func apontar(dt: float):
 		deslocamento += setas * (27 + 175 * pow(minf(1, tempo_seta / 0.5), 1.6)) * dt * 2
 	else:
 		tempo_seta = 0
-	if alavanca.length() > 0.2:
-		mouse_ativo = false
-		var distancia := clampf(alavanca.length() * 190, 70, 190)
-		var destino := alavanca.normalized() * ESCALA * distancia - Vector2(0, 92)
-		deslocamento = deslocamento.lerp(destino, minf(1, 12 * dt))
 	if mouse_ativo:
 		deslocamento = deslocamento.lerp(get_local_mouse_position() - pes, minf(1, 20 * dt))
 	deslocamento += arrasto

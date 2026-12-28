@@ -18,19 +18,13 @@ addEventListener('keydown',e=>{if($('folha').open)return;const k=mapa[e.code];if
 const MX={on:false,x:0,y:0};addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=cv.getBoundingClientRect();MX.x=(e.clientX-r.left)/r.width*VW;MX.y=(e.clientY-r.top)/r.height*VH;MX.on=true});
 const SETA={};addEventListener('keydown',e=>{if(e.code.startsWith('Arrow'))SETA[e.code.slice(5)]=1});addEventListener('keyup',e=>{if(e.code.startsWith('Arrow'))SETA[e.code.slice(5)]=0});addEventListener('blur',()=>{for(const k in SETA)SETA[k]=0});
 // toque: arrastar na metade direita, ou no próprio botão Atirar, move o ponto da mira
-const DEDO={id:null,x:0,y:0,t:0};function puxa(e){if(e.pointerId!==DEDO.id)return;const f=VW/cv.getBoundingClientRect().width,dx=e.clientX-DEDO.x,dy=e.clientY-DEDO.y,dt=Math.max(4,e.timeStamp-DEDO.t),v=Math.hypot(dx,dy)/dt,s=f*(.75+Math.min(1.35,v*1.5));DEDO.x=e.clientX;DEDO.y=e.clientY;DEDO.t=e.timeStamp;if(estado==='joga'&&(K.mira||mirT)){her.ox+=dx*s;her.oy+=dy*s;MX.on=false}}
-addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||DEDO.id!==null)return;const b=e.target.closest&&e.target.closest('button');if(aberto||(b?b.id!=='b1':!OP.arrasta||e.clientX<innerWidth*.42||e.target.closest('#alav,#alav2,#menu,#capa')))return;DEDO.id=e.pointerId;DEDO.x=e.clientX;DEDO.y=e.clientY;DEDO.t=e.timeStamp});
+const DEDO={dx:0,dy:0,id:null,x:0,y:0,t:0};function puxa(e){if(e.pointerId!==DEDO.id)return;const f=VW/cv.getBoundingClientRect().width,dx=e.clientX-DEDO.x,dy=e.clientY-DEDO.y,dt=Math.max(4,e.timeStamp-DEDO.t),v=Math.hypot(dx,dy)/dt,s=f*(.75+Math.min(1.35,v*1.5));DEDO.x=e.clientX;DEDO.y=e.clientY;DEDO.t=e.timeStamp;if(estado==='joga'&&!aberto&&!$('folha').open){mirT=true;DEDO.dx+=dx*s;DEDO.dy+=dy*s;MX.on=false}}
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||DEDO.id!==null)return;const b=e.target.closest&&e.target.closest('button');if(aberto||(b?b.id!=='b1':e.clientX<innerWidth*.42||e.target.closest('#alav,#menu,#capa,#folha')))return;DEDO.id=e.pointerId;DEDO.x=e.clientX;DEDO.y=e.clientY;DEDO.t=e.timeStamp});
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')puxa(e)});for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===DEDO.id)DEDO.id=null});
 addEventListener('keyup',e=>{const k=mapa[e.code];if(k)K[k]=0});addEventListener('blur',soltar);
-// opções: as duas miras ligam e desligam; ficam guardadas neste aparelho
-const OP={arrasta:true,analogico:true};try{Object.assign(OP,JSON.parse(localStorage.getItem('zonas-opcoes')||'{}'))}catch(_){}
-let aberto=false;function opcoes(){document.body.classList.toggle('ana',OP.analogico);for(const k of['arrasta','analogico']){const b=$('op-'+k);b.setAttribute('aria-pressed',OP[k]);b.lastElementChild.textContent=OP[k]?'Ligado':'Desligado'}try{localStorage.setItem('zonas-opcoes',JSON.stringify(OP))}catch(_){}}
-for(const k of['arrasta','analogico'])$('op-'+k).onclick=()=>{OP[k]=!OP[k];if(!OP.arrasta&&!OP.analogico)OP[k==='arrasta'?'analogico':'arrasta']=true;opcoes()};
+let aberto=false;
 function menu(v){if(v&&estado!=='joga')return;aberto=v;$('menu').hidden=!v;if(v)soltar()}
 $('opc').onclick=()=>{som();$('opc').blur();menu(true)};$('volta').onclick=()=>menu(false);addEventListener('keydown',e=>{if(!$('folha').open&&(e.code==='Escape'||e.code==='KeyP'))menu(!aberto)});
-// analógico da direita: move a mira; ao soltar, ela fica onde está
-const sm={x:0,y:0,id:null,cx:0,cy:0};{const a=$('alav2'),p=$('pino2'),mv2=e=>{if(e.pointerId!==sm.id)return;const r=44;let x=(e.clientX-sm.cx)/r,y=(e.clientY-sm.cy)/r;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}sm.x=x;sm.y=y;p.style.transform=`translate(${x*r}px,${y*r}px)`};
-a.addEventListener('pointerdown',e=>{e.preventDefault();som();const r=a.getBoundingClientRect();sm.id=e.pointerId;sm.cx=r.left+r.width/2;sm.cy=r.top+r.height/2;try{a.setPointerCapture(e.pointerId)}catch(_){}mv2(e)});a.addEventListener('pointermove',mv2);for(const n of['pointerup','pointercancel'])a.addEventListener(n,e=>{if(e.pointerId===sm.id){sm.id=null;sm.x=sm.y=0;p.style.transform=''}})}
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('mouseup',e=>{if(e.button===2)K.mira=MX.bt=0});cv.addEventListener('pointerdown',()=>som());cv.addEventListener('mousedown',e=>{if(e.button===2)K.mira=MX.bt=1;if(e.button===0&&!toque&&estado==='joga')P1.atk=.14});
 if(matchMedia('(pointer:coarse)').matches){toque=true;document.body.classList.add('toque')}
 const st={x:0,y:0,id:null,cx:0,cy:0},al=$('alav'),pino=$('pino');
@@ -91,7 +85,7 @@ function heroi(dt){const h=her;h.t+=dt;h.inv=Math.max(0,h.inv-dt);h.fl=Math.max(
   if(h.a==='dod'){const v=205*(1-h.t*1.4);h.vx=sx_(h.gd)*v;h.vz=cz_(h.gd)*v;h.px=h.x;h.pz=h.z;move(h,dt);if(h.t>.3){poe(h,'idle');h.cdd=.35}return}
   if(P1.dod>0&&!h.cdd){P1.dod=0;const z=bote(h);h.gd=m?para:(h.g+180)%360;if(!mira)h.g=h.gd;h.rec=0;if(z){lento=1.5;h.contra=z;h.gd=m?para:ang(h.x-z.x,h.z-z.z);h.g=ang(z.x-h.x,z.z-h.z);if(toque)mirT=true}poe(h,'dod');h.inv=Math.max(h.inv,z?.7:.3);S.pulo();poeira(h.x,h.z,8);return}
   if(h.rec>0){h.rec-=dt;if(h.rec<.45&&h.r1===1){h.r1=2;S.pente()}if(h.rec<=0){h.pente=PENTE;S.ferrolho()}}else if(P1.rec>0){P1.rec=0;recarrega(h)}
-  if(mira&&!h.mirou){S.saca();if(!MX.bt)MX.on=false;h.calmo=0;const s=proj(h.x,h.z)[2];h.ox=sx_(h.g)*130*s;h.oy=(cz_(h.g)*130*SA-ALTURA_MIRA*CA)*s;if(h.contra&&h.contra.vivo&&lento>0){const q=doCorpo(h.contra,0,70,0),b=proj(h.x,h.z);h.ox=q[0]-b[0];h.oy=q[1]-b[1];h.calmo=1;MX.on=false}h.contra=null;if(!ensinou){ensinou=true;aviso(toque?(OP.arrasta?'Arraste na direita para mirar':'Mire com o analógico da direita'):'Mova o mouse para girar a arma. WASD anda',3)}}
+  if(mira&&!h.mirou){S.saca();if(!MX.bt)MX.on=false;h.calmo=0;const s=proj(h.x,h.z)[2];h.ox=sx_(h.g)*130*s;h.oy=(cz_(h.g)*130*SA-ALTURA_MIRA*CA)*s;if(h.contra&&h.contra.vivo&&lento>0){const q=doCorpo(h.contra,0,70,0),b=proj(h.x,h.z);h.ox=q[0]-b[0];h.oy=q[1]-b[1];h.calmo=1;MX.on=false}h.contra=null;if(!ensinou){ensinou=true;aviso(toque?'Arraste na direita para mirar':'Mova o mouse para girar a arma. WASD anda',3)}}
   h.mirou=mira?(h.mirou||0)+dt:0;if(mira)aponta(h,dt);
   if(mira&&P1.atk>0&&h.mirou>.13&&!(h.rec>0)&&!h.esp){P1.atk=0;if(h.pente>0)atira(h);else{S.seco();recarrega(h)}}
   if(!mira)P1.atk=0;
@@ -114,8 +108,8 @@ function heroi(dt){const h=her;h.t+=dt;h.inv=Math.max(0,h.inv-dt);h.fl=Math.max(
 function recarrega(h){if(h.pente>=PENTE||h.rec>0)return;h.rec=1.3;h.r1=1;S.pente();part.push({x:h.x+sx_(h.g)*14,z:h.z+cz_(h.g)*14,y:42,vx:0,vy:0,vz:0,c:'#23242b',s:3,v:1,capsula:1})}
 function aponta(h,dt){const a=h.ox,b=h.oy,[X,Y,s]=proj(h.x,h.z),kx=(SETA.Right?1:0)-(SETA.Left?1:0),ky=(SETA.Down?1:0)-(SETA.Up?1:0);
   if(kx||ky){MX.on=false;h.seg=(h.seg||0)+dt;const v=(27+175*Math.min(1,h.seg/.5)**1.6)*dt;h.ox+=kx*v;h.oy+=ky*v}else h.seg=0;
-  {const m=Math.hypot(sm.x,sm.y);if(m>.2){MX.on=false;const g=ang(sm.x,sm.y),d=cl(m*190,70,190),q=[sx_(g)*d*s,(cz_(g)*d*SA-ALTURA_MIRA*CA)*s],k=Math.min(1,12*dt);h.ox+=(q[0]-h.ox)*k;h.oy+=(q[1]-h.oy)*k}}
   if(MX.on){const k=Math.min(1,20*dt);h.ox+=(MX.x-X-h.ox)*k;h.oy+=(MX.y-Y-h.oy)*k}
+  h.ox+=DEDO.dx;h.oy+=DEDO.dy;DEDO.dx=DEDO.dy=0;
   h.ox=cl(h.ox,4-X,VW-4-X);h.oy=cl(h.oy,4-Y,VH-4-Y);
   const v=Math.hypot(h.ox-a,h.oy-b)/dt,an=Math.hypot(h.vx,h.vz)>8;h.calmo=cl(h.calmo+(v>60?-2.2:v>20?.1:an?(h.calmo>.45?-1.2:.5):.95)*dt,0,1);
   const D=cl(Math.hypot(h.ox,h.oy+34),34,200),q=(.3+1.5*(1-h.calmo)**1.4)/GR*D;h.bal=[q*(Math.sin(T*1.6+2)*.6+Math.sin(T*3.9)*.3),q*(Math.sin(T*2.1)*.62+Math.sin(T*4.7+1.3)*.34)];
@@ -325,7 +319,6 @@ function cabe(){const w=innerWidth,h=innerHeight;
 addEventListener('resize',cabe);cabe();
 let ult=0,acu=0;function laco(t){const d=Math.min(.1,(t-ult)/1000);ult=t;acu+=d;while(acu>=1/60){passo(1/60);acu-=1/60}desenha();requestAnimationFrame(laco)}
 
-opcoes();
 Promise.all(Object.entries(ARQ).map(([n,u])=>new Promise((ok,no)=>{
   const i=new Image();i.onload=()=>{I[n]=i;ok()};i.onerror=no;i.src=u
 }))).then(()=>{

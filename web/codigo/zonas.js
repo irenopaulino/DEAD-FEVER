@@ -17,9 +17,10 @@ function move(e,dt){
   return fora(x,z)
 }
 function soltar(){
+  DEDO.id=null;DEDO.dx=DEDO.dy=0;
   for(const k in K)K[k]=0;
   for(const k in P1)P1[k]=0;
-  st.x=st.y=sm.x=sm.y=MX.bt=0;mirT=false
+  st.x=st.y=MX.bt=0;mirT=false
 }
 function dialogo(titulo,corpo,opcoes=[['Fechar',()=>{}]]){
   soltar();
@@ -62,7 +63,7 @@ function entrar(i,direita=false){
   poe(her,'idle');
   // Na tela estreita, reservar espaço à frente ao atravessar uma porta.
   cam.x=her.x+(direita?-1:1)*cl(80-VW/2,0,20)/escalaX;
-  ini=progresso.limpa[i]?[]:zonas[i].alvos.map(([x,z,r])=>ente(r?'morta':'morto',x,z,{hp:r?3:4,vel:r?50:34,g:270}));
+  ini=progresso.limpa[i]?[]:zonas[i].alvos.map(([x,z,r])=>ente(r?'morta':'morto',x,z,{hp:r?3:4,vel:r?30:20,g:270}));
   guardar();hud();explorar()
 }
 function objetivo(){

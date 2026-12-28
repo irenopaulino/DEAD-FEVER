@@ -56,10 +56,10 @@ func layout():
 	for b in botoes:
 		match b.get_meta("acao", b.text):
 			"II":b.position=Vector2(t.x-55,6)
-			"Atirar":b.position=t-Vector2(184,76)
-			"Esquiva":b.position=t-Vector2(89,186)
-			"Recarregar":b.position=t-Vector2(170,148)
-			"Mirar":b.position=Vector2(117,t.y-163)
+			"Atirar":b.position=t-Vector2(82,80)
+			"Esquiva":b.position=t-Vector2(157,147)
+			"Recarregar":b.position=t-Vector2(157,74)
+			"Mirar":b.position=t-Vector2(78,150)
 	queue_redraw()
 
 func botao(pai: Node, texto: String, acao: Callable) -> Button:
@@ -106,7 +106,7 @@ func menu():
 
 func pausar():
 	etapa="pausa"
-	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nToque na mira para sacar ou guardar. Use o analógico direito para mirar.",[["Continuar",continuar],["Menu inicial",menu]])
+	janela("Pausa","WASD · mover     Shift · correr     Espaço · esquivar\nJ · disparar     Mouse · mirar e atirar     R · recarregar\nE · interagir     Esc · pausa\nToque na mira para sacar ou guardar. Arraste à direita para mirar.",[["Continuar",continuar],["Menu inicial",menu]])
 
 func novo():
 	progresso={"limpa":[false,false,false],"energia":false,"vapor":false}
@@ -264,21 +264,15 @@ func limpar_dedos():
 	dedos.clear()
 	inicio_mira = -1
 	toque = Vector2.ZERO
-	alavanca = Vector2.ZERO
 	arrasto = Vector2.ZERO
 	manual = false
 	pedido_tiro = 0
 
-func base_direita() -> Vector2:
-	return hud.size - Vector2(62, 65)
-
 func desenhar_alavancas():
-	for par in [[Vector2(65, hud.size.y - 68), toque], [base_direita(), alavanca]]:
-		if not manual and par[0] == base_direita():
-			continue
-		hud.draw_circle(par[0], 49, Color("14202a70"))
-		hud.draw_arc(par[0], 49, 0, TAU, 48, Color("ffe6bc80"), 2)
-		hud.draw_circle(par[0] + par[1] * 36, 16, Color("ffe6bcaa"))
+	var base := Vector2(65, hud.size.y - 68)
+	hud.draw_circle(base, 49, Color("14202a70"))
+	hud.draw_arc(base, 49, 0, TAU, 48, Color("ffe6bc80"), 2)
+	hud.draw_circle(base + toque * 36, 16, Color("ffe6bcaa"))
 
 func _input(event):
 	if not controle_movel or painel.visible:
@@ -292,9 +286,7 @@ func _input(event):
 				acao = b.get_meta("acao", b.text)
 				break
 		if acao == "":
-			if manual and event.position.distance_to(base_direita()) <= 51:
-				acao = "analogico"
-			elif event.position.x < hud.size.x * 0.42:
+			if event.position.x < hud.size.x * 0.42:
 				acao = "andar"
 			else:
 				acao = "arrastar"
@@ -309,13 +301,11 @@ func _input(event):
 			"Recarregar": recarregar()
 			"Esquiva": esquivar()
 			"andar": toque = ((event.position - Vector2(65, hud.size.y - 68)) / 44).limit_length()
-			"analogico": alavanca = ((event.position - base_direita()) / 44).limit_length()
 		if acao in ["arrastar", "Atirar"]:
 			ultimo_arrasto = Time.get_ticks_msec()
 	elif event is InputEventScreenTouch and dedos.has(event.index):
 		match dedos[event.index]:
 			"andar": toque = Vector2.ZERO
-			"analogico": alavanca = Vector2.ZERO
 			"Mirar":
 				if inicio_mira >= 0 and Time.get_ticks_msec() - inicio_mira > 450:
 					manual = false
@@ -324,13 +314,12 @@ func _input(event):
 	elif event is InputEventScreenDrag and dedos.has(event.index):
 		match dedos[event.index]:
 			"andar": toque = ((event.position - Vector2(65, hud.size.y - 68)) / 44).limit_length()
-			"analogico": alavanca = ((event.position - base_direita()) / 44).limit_length()
 			"arrastar", "Atirar":
 				var agora := Time.get_ticks_msec()
 				var rapidez: float = event.relative.length() / maxi(4, agora - ultimo_arrasto)
 				ultimo_arrasto = agora
-				if manual:
-					arrasto += event.relative / ZOOM * (0.75 + minf(1.35, rapidez * 1.5))
+				manual = true
+				arrasto += event.relative / ZOOM * (0.75 + minf(1.35, rapidez * 1.5))
 	else:
 		return
 	hud.queue_redraw()
