@@ -22,6 +22,7 @@ var mirando := false
 var invulneravel := 0.0
 var recarga := 0.0
 var tiro := 0.0
+var saque := 0.0
 var alvo_manual := Vector2.ZERO
 var direcao_tiro := Vector2.RIGHT
 var alcance_tiro := 0.0
@@ -77,7 +78,7 @@ func desenhar_mira():
 		var fim := boca + eixo_da_arma(direcao_tiro, true) * alcance_tiro
 		draw_line(boca, fim, Color("ffd08a"), 2)
 		draw_circle(boca, 4, Color("fff2ab"))
-	elif mirando and recarga <= 0:
+	elif mirando and recarga <= 0 and saque <= 0:
 		var boca := cano(vista)
 		var eixo := eixo_da_arma(vista, false)
 		var distancia := clampf((alvo_manual - boca).dot(eixo) / eixo.length_squared(), 2, 760)
@@ -114,12 +115,20 @@ func _draw():
 			draw_circle(Vector2.ZERO,22,Color("10141a88"))
 			draw_set_transform(Vector2.ZERO)
 		if e.nome=="heroi":
-			var acao := "rec" if recarga>0 else ("tiro" if tiro>0.21 else "mira")
-			var f := int((1.3-recarga)*3.07) if recarga>0 else 0
-			var vista := direcao_tiro if acao == "tiro" else direcao
-			if andando:
-				quadro("heroi","anda",int(passo*12),direcao,pos,1)
-			quadro("heroi",acao,f,vista,pos,-1 if andando else 0)
+			if recarga > 0 or tiro > 0.21 or (mirando and saque <= 0):
+				var acao := "rec" if recarga > 0 else ("tiro" if tiro > 0.21 else "mira")
+				var f := int((1.3 - recarga) * 3.07) if recarga > 0 else 0
+				var vista := direcao_tiro if acao == "tiro" else direcao
+				if andando:
+					quadro("heroi", "anda", int(passo * 12), direcao, pos, 1)
+				quadro("heroi", acao, f, vista, pos, -1 if andando else 0)
+			elif saque > 0:
+				var f := 0 if (saque > 0.09) == mirando else 1
+				quadro("heroi", "saca", f, direcao, pos)
+			elif andando:
+				quadro("heroi", "walk", int(passo * 12), direcao, pos)
+			else:
+				quadro("heroi", "idle", int(Time.get_ticks_msec() / 280.0) % 4, direcao, pos)
 			if invulneravel>0.4:
 				draw_arc(pos,19,0,PI,12,Color("efbc89"),1)
 		else:

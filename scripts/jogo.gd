@@ -136,6 +136,8 @@ func entrar(i: int, direita:=false):
 	esquiva=0
 	manual=false
 	mirando=false
+	mirando_antes=false
+	saque=0.0
 	controles.limpar()
 	andando=false
 	inimigos.clear()
