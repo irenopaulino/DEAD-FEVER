@@ -33,8 +33,13 @@ var tempo := 0.0
 var liberada := false
 var foco: Array = []
 
+const ZOOM := 2.0
+
+func campo_visivel() -> Vector2:
+	return get_viewport_rect().size / ZOOM
+
 func tela(p: Vector2) -> Vector2:
-	return (get_viewport_rect().size / 2 + Vector2(0,64) + (p - Vector2(camera_x,700))*ESCALA).round()
+	return (campo_visivel() / 2 + Vector2(0,54) + (p - Vector2(camera_x,jogador.y))*ESCALA).round()
 
 func placa(p: Array) -> Vector2:
 	return tela(Vector2(p[0],565))
@@ -66,7 +71,7 @@ func cano() -> Vector2:
 	return tela(jogador)+Vector2(-v[0] if direcao.x<0 else v[0],v[1])
 
 func _draw():
-	var tamanho := get_viewport_rect().size
+	var tamanho := campo_visivel()
 	draw_rect(Rect2(Vector2.ZERO,tamanho),Color("141e29"))
 	var fundo: Texture2D = FUNDOS[area]
 	var base := tela(Vector2(0,565))

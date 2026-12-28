@@ -16,7 +16,7 @@ A versão inicial mantém o nome provisório Zonas na tela do jogo. A tag `zonas
 | codigo/motor.js | Movimento, câmera, tiros e inimigos |
 | codigo/zonas.js | Progressão, puzzles e salvamento |
 | codigo/cenario.js | Cenários |
-| codigo/visual.js | Roupa, rosto e encaixe dos sprites |
+| gerar_heroi.py | Paleta e geração do atlas compartilhado do protagonista |
 | codigo/poses.js e provisorios/ | Poses e sprites de base |
 
 Edite os arquivos em `codigo/` e os recursos em `provisorios/`. Na raiz, execute `python3 montar.py` para reconstruir o HTML. Inclua o arquivo gerado no commit com as alterações de origem.

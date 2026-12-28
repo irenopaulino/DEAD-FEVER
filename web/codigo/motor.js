@@ -197,7 +197,7 @@ function passo(dt){if(aberto||$('folha').open)return;T+=dt;if(msgT>0){msgT-=dt;i
   const margem=Math.min(40,Math.max(20,VW*.12))/escalaX;
   const limite=VW/(2*escalaX);
   cam.x=cl(cl(cam.x,her.x-margem,her.x+margem),limite,LX-limite);
-  cam.z=MEIO;
+  cam.z=her.z;
   hud()}
 let hudA='';function hud(){const m=!!(K.mira||mirT),t=[her.pente,her.rec>0,m,her.hp].join();if(t===hudA)return;hudA=t;$('vida').style.width=her.hp/her.max*100+'%';$('pente').textContent=her.rec>0?'..':her.pente;$('res').textContent='∞';$('pente').classList.toggle('vazio',her.pente<=2);document.body.classList.toggle('mirando',m);$('b1').textContent='Atirar';$('b2').textContent='Recar\u00adregar';$('bmira').textContent=m?'Baixar':'Mirar'}
 // ---------- desenho
@@ -319,8 +319,8 @@ function desenha(){
   if(lento>0){const v=cl(lento*4,0,1);g.fillStyle=`rgba(38,62,92,${.22*v})`;g.fillRect(-9,-9,VW+18,VH+18)}}
 function cabe(){const w=innerWidth,h=innerHeight;
   // Aproxime pelo campo visível para manter os pixels e os pivôs do atlas.
-  VH=w<h?Math.min(308,Math.max(168,Math.round(120*h/w))):168;
-  HY=Math.round(VH*.5+32);
+  VH=w<h?Math.min(154,Math.max(84,Math.round(60*h/w))):84;
+  HY=Math.round(VH*.5+27);
   const q=cl(Math.round(VH*w/h/2)*2,120,550);if(q!==VW||cv.width!==q*DENSIDADE||cv.height!==VH*DENSIDADE){VW=q;cv.width=q*DENSIDADE;cv.height=VH*DENSIDADE;g.setTransform(DENSIDADE,0,0,DENSIDADE,0,0);g.imageSmoothingEnabled=false}const e=Math.min(w/VW,h/VH);$('palco').style.width=Math.ceil(VW*e)+'px';$('palco').style.height=Math.ceil(VH*e)+'px'}
 addEventListener('resize',cabe);cabe();
 let ult=0,acu=0;function laco(t){const d=Math.min(.1,(t-ult)/1000);ult=t;acu+=d;while(acu>=1/60){passo(1/60);acu-=1/60}desenha();requestAnimationFrame(laco)}

@@ -12,6 +12,7 @@ var botoes := []
 var etapa := ""
 
 func _ready():
+	scale = Vector2.ONE * ZOOM
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	preparar_som()
 	$Interface.add_child(hud)
@@ -321,7 +322,7 @@ func _input(event):
 				var rapidez: float = event.relative.length() / maxi(4, agora - ultimo_arrasto)
 				ultimo_arrasto = agora
 				if manual:
-					arrasto += event.relative * (0.75 + minf(1.35, rapidez * 1.5))
+					arrasto += event.relative / ZOOM * (0.75 + minf(1.35, rapidez * 1.5))
 	else:
 		return
 	hud.queue_redraw()

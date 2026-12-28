@@ -114,7 +114,7 @@ func apontar(dt: float):
 		deslocamento = deslocamento.lerp(get_local_mouse_position() - pes, minf(1, 20 * dt))
 	deslocamento += arrasto
 	arrasto = Vector2.ZERO
-	deslocamento = (pes + deslocamento).clamp(Vector2(8,8), get_viewport_rect().size - Vector2(8,8)) - pes
+	deslocamento = (pes + deslocamento).clamp(Vector2(8,8), campo_visivel() - Vector2(8,8)) - pes
 	var rapidez := anterior.distance_to(deslocamento) / (2 * dt)
 	var ajuste := 0.95
 	if rapidez > 60:
@@ -223,7 +223,7 @@ func simular(dt: float):
 	jogador = (jogador + velocidade * dt).clamp(MINIMO, MAXIMO)
 	andando = jogador.distance_to(antes) > 5 * dt
 	passo = fposmod(passo + jogador.distance_to(antes) * (-1 if ocupado and re else 1) / (104 if corrida else 62), 1)
-	camera_x = clampf(camera_x, jogador.x - 45, jogador.x + 45)
+	camera_x = clampf(camera_x, jogador.x - 45 / ZOOM, jogador.x + 45 / ZOOM)
 	if mirando:
 		apontar(dt)
 		if pedido_tiro > 0 and tempo_mira > 0.13 and tiro <= 0 and recarga <= 0 and esquiva <= 0.35:
